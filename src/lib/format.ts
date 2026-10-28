@@ -1,0 +1,52 @@
+import type { BookingStatus } from "./types";
+
+export function formatMoney(amount: number, currency: string): string {
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+export const STATUS_LABEL: Record<BookingStatus, string> = {
+  confirmed: "Confirmed",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  no_show: "No-show",
+};
+
+export const STATUS_STYLE: Record<BookingStatus, string> = {
+  confirmed: "bg-forest-100 text-forest-800 ring-forest-700/20",
+  completed: "bg-gold-100 text-gold-800 ring-gold-600/30",
+  cancelled: "bg-stone-100 text-stone-500 ring-stone-400/30 line-through",
+  no_show: "bg-red-50 text-red-700 ring-red-600/20",
+};
+
+const ERRORS: Record<string, string> = {
+  SLOT_FULL: "Sorry, that time has just been booked. Please choose another time.",
+  SLOT_IN_PAST: "That time has already passed. Please choose a later time.",
+  SLOT_OUTSIDE_HOURS: "That time is outside our opening hours.",
+  SLOT_TOO_FAR: "That date is too far ahead to book yet.",
+  SLOT_INVALID: "Please choose one of the available times.",
+  SERVICE_UNAVAILABLE: "That service is no longer available. Please choose another.",
+  INVALID_DETAILS: "Please check your name, phone number and email.",
+  TOO_MANY_BOOKINGS:
+    "This phone number already has several upcoming bookings. Please call us to book more.",
+  BOOKING_CANCELLED: "A cancelled booking can't be reopened. Create a new booking instead.",
+  BOOKING_NOT_ACTIVE: "Only confirmed bookings can be rescheduled.",
+  BOOKING_NOT_FOUND: "Booking not found.",
+  LAST_OWNER: "The spa needs at least one active owner.",
+  NOT_ALLOWED: "You don't have permission to do that.",
+  FEEDBACK_NOT_OPEN: "You can leave feedback once your visit is complete.",
+  FEEDBACK_EXISTS: "Thank you, we already have your feedback for this visit.",
+};
+
+/** Turn a database error into a message a person can act on. */
+export function friendlyError(error: { message?: string } | null | undefined): string {
+  const message = error?.message ?? "";
+  for (const code of Object.keys(ERRORS)) {
+    if (message.includes(code)) return ERRORS[code];
+  }
+  console.error("Unexpected database error:", message);
+  return "Something went wrong. Please try again.";
+}

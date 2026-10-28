@@ -1,26 +1,126 @@
 @import "tailwindcss";
 
+@theme {
+  --color-forest-50: #f1f6f2;
+  --color-forest-100: #dfe9e1;
+  --color-forest-200: #bfd3c4;
+  --color-forest-300: #93b39c;
+  --color-forest-500: #4a7a5b;
+  --color-forest-600: #3a6a4c;
+  --color-forest-700: #2a5039;
+  --color-forest-800: #1f3d2b;
+  --color-forest-900: #16301f;
+  --color-forest-950: #0e2016;
+
+  --color-cream-50: #fcfaf5;
+  --color-cream-100: #f6f1e7;
+  --color-cream-200: #ece3d2;
+  --color-cream-300: #ddd0b8;
+
+  --color-gold-100: #f5ecd9;
+  --color-gold-300: #dcc493;
+  --color-gold-400: #c9a96e;
+  --color-gold-500: #b8975a;
+  --color-gold-600: #9a7b43;
+  --color-gold-800: #5f4a24;
+
+  /* Readability: darker greys and a larger minimum text size. */
+  --color-stone-400: #857c72;
+  --color-stone-500: #615950;
+  --color-stone-600: #4a443e;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+
+  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), Georgia, serif;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1.0625rem;
+  background: var(--color-cream-50);
+  color: var(--color-forest-950);
+}
+
+/* Cormorant is thin at its regular weight; medium reads far more clearly. */
+.font-display {
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+::selection {
+  background: var(--color-gold-300);
+  color: var(--color-forest-950);
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium tracking-wide transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+@utility btn-primary {
+    @apply btn bg-forest-800 text-cream-50 hover:bg-forest-700;
+  }
+@utility btn-gold {
+    @apply btn bg-gold-500 text-forest-950 hover:bg-gold-400;
+  }
+@utility btn-outline {
+    @apply btn border border-forest-800/20 text-forest-800 hover:border-forest-800/50 hover:bg-forest-50;
+  }
+@utility btn-sm {
+    @apply px-4 py-2 text-xs;
+  }
+@utility field {
+    @apply block w-full rounded-lg border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-forest-950 placeholder:text-stone-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-300/50 focus:outline-none disabled:bg-cream-100;
+  }
+@utility label {
+    @apply mb-1.5 block text-xs font-medium tracking-wide text-forest-800 uppercase;
+  }
+@utility card {
+    @apply rounded-2xl border border-cream-200 bg-white;
+  }
+@utility eyebrow {
+    @apply text-xs font-medium tracking-[0.25em] text-gold-600 uppercase;
+  }
+
+/* Motion: gentle entrances, skipped for people who prefer reduced motion. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slow-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise-in {
+    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .zoom-in {
+    animation: slow-zoom 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+.arch {
+  border-radius: 999px 999px 1.5rem 1.5rem;
 }

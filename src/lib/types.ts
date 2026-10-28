@@ -1,0 +1,60 @@
+export type StaffRole = "owner" | "receptionist";
+
+export type BookingStatus = "confirmed" | "completed" | "cancelled" | "no_show";
+
+export type Settings = {
+  spa_name: string;
+  tagline: string;
+  phone: string;
+  email: string;
+  address: string;
+  open_hour: number;
+  close_hour: number;
+  capacity: number;
+  max_days_ahead: number;
+  timezone: string;
+  currency: string;
+  whatsapp: string;
+  about: string;
+  map_query: string;
+};
+
+export type Service = {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  active: boolean;
+  sort_order: number;
+};
+
+export type Booking = {
+  id: string;
+  reference: string;
+  service_id: string | null;
+  service_name: string;
+  price: number;
+  customer_name: string;
+  customer_phone: string;
+  customer_email: string | null;
+  notes: string | null;
+  start_at: string;
+  end_at: string;
+  room: number;
+  status: BookingStatus;
+  source: "online" | "staff";
+  created_at: string;
+};
+
+export type Profile = {
+  id: string;
+  full_name: string;
+  email: string;
+  role: StaffRole;
+  active: boolean;
+  created_at: string;
+};
+
+export type Slot = { start: string; remaining: number };
+
+export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };

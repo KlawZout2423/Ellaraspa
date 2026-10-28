@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Elara Spa
 
-## Getting Started
+Online booking for Elara Spa: a public website where guests book treatments, and a staff
+dashboard for reception and the owner.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, Cache Components) · Supabase (Postgres + Auth) · Tailwind CSS 4 · Vercel
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## What it does
+
+| Who | Can |
+| --- | --- |
+| Guests | Browse treatments, pick a date and a genuinely free one-hour slot, book with name + phone (email optional), get a confirmation page with a reference |
+| Receptionist | Day schedule, search bookings, create walk-in/phone bookings, reschedule, cancel, mark completed / no-show, edit customer details |
+| Owner | Everything above, plus services & prices, staff accounts, opening hours, number of rooms, reports |
+
+### Booking rules
+
+- Every appointment is 60 minutes, starting on the hour, within opening hours (default 9 am – 10 pm, so the last start is 9 pm).
+- Each hour can hold as many bookings as there are **treatment rooms** (Settings → default 3).
+- Double-booking is prevented **in the database**: `assign_room()` locks the hour, checks capacity and gives the booking a room. A unique index on `(start_at, room)` backs it up. If two people grab the last slot at once, one succeeds and the other is asked to pick another time.
+- A phone number can hold at most 3 upcoming online bookings (simple spam guard; staff are exempt).
+- Cancelled bookings free the slot and can't be reopened.
+- Payment is taken at the spa (no online payments in v1).
+
+## Setup
+
+1. **Create a Supabase project** at [supabase.com](https://supabase.com).
+2. **Create the database:** open *SQL Editor*, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), run it.
+3. **Turn off public sign-ups:** *Authentication → Sign In / Providers → Email* → disable "Allow new users to sign up". Staff accounts are created by the owner from the dashboard.
+4. **Environment:** copy `.env.example` to `.env.local` and fill in the keys from *Project Settings → API*.
+5. **Install & create the owner account:**
+   ```bash
+   npm install
+   npm run create-owner -- owner@example.com "a-strong-password" "Owner Name"
+   ```
+6. **Run it:** `npm run dev` → <http://localhost:3000> (site) and <http://localhost:3000/login> (staff).
+7. As the owner, open **Settings** and fill in phone, address and the number of rooms.
+
+### Confirmation emails (optional)
+
+Set `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in [Resend](https://resend.com)). Without them, bookings still work and guests see the confirmation page.
+
+### Deploying to Vercel
+
+Import the repo, add the same environment variables, deploy. Then in Supabase *Authentication → URL Configuration*, set the Site URL to your Vercel URL.
+
+## Project layout
+
+```
+supabase/migrations/   database schema, RLS policies, booking functions
+src/proxy.ts           refreshes staff sessions, guards /dashboard
+src/lib/               Supabase clients, auth helpers, server actions, time/money formatting
+src/components/        booking flow (shared by guests and staff), UI bits
+src/app/(site)/        public website: home, /book, /book/[reference]
+src/app/login/         staff sign-in
+src/app/dashboard/     schedule, bookings, reports, services, staff, settings
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Defaults that are easy to change: timezone `Africa/Lagos` and currency `NGN` live in the `spa_settings` table.

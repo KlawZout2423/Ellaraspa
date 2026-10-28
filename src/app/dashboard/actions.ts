@@ -1,0 +1,223 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getStaff, type Staff } from "@/lib/auth";
+import { friendlyError } from "@/lib/format";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import type { ActionResult, BookingStatus } from "@/lib/types";
+
+async function staffOrError(ownerOnly = false): Promise<{ staff: Staff } | { error: string }> {
+  const staff = await getStaff();
+  if (!staff) return { error: "Please sign in again." };
+  if (ownerOnly && staff.role !== "owner") return { error: "Only the owner can do that." };
+  return { staff };
+}
+
+function refresh() {
+  revalidatePath("/dashboard", "layout");
+}
+
+// ---------------------------------------------------------------------------
+// Bookings
+// ---------------------------------------------------------------------------
+
+const STATUSES: BookingStatus[] = ["confirmed", "completed", "cancelled", "no_show"];
+
+export async function setBookingStatus(id: string, status: BookingStatus): Promise<ActionResult> {
+  const auth = await staffOrError();
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (!STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true };
+}
+
+export async function rescheduleBooking(id: string, startAt: string): Promise<ActionResult> {
+  const auth = await staffOrError();
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (!z.iso.datetime().safeParse(startAt).success) return { ok: false, error: "Choose a new time." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reschedule_booking", { p_booking_id: id, p_start_at: startAt });
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true, message: "Booking moved." };
+}
+
+const detailsSchema = z.object({
+  id: z.uuid(),
+  customer_name: z.string().trim().min(2, "Enter the customer's name.").max(100),
+  customer_phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a valid phone number."),
+  customer_email: z.union([z.literal(""), z.email("Enter a valid email.")]),
+  notes: z.string().trim().max(500),
+});
+
+export async function updateBookingDetails(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const auth = await staffOrError();
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const parsed = detailsSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { id, ...v } = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("bookings")
+    .update({ ...v, customer_email: v.customer_email || null, notes: v.notes || null })
+    .eq("id", id);
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true, message: "Details saved." };
+}
+
+// ---------------------------------------------------------------------------
+// Services (owner)
+// ---------------------------------------------------------------------------
+
+const serviceSchema = z.object({
+  id: z.union([z.literal(""), z.uuid()]),
+  name: z.string().trim().min(2, "Give the service a name.").max(80),
+  description: z.string().trim().max(300),
+  price: z.coerce.number({ message: "Enter a price." }).min(0, "Price can't be negative."),
+  sort_order: z.coerce.number().int().default(0),
+  active: z.string().optional(),
+});
+
+export async function saveService(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const parsed = serviceSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { id, active, ...v } = parsed.data;
+  const row = { ...v, active: active === "on" };
+
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("services").update(row).eq("id", id)
+    : await supabase.from("services").insert(row);
+  if (error) return { ok: false, error: friendlyError(error) };
+
+  refresh();
+  revalidatePath("/", "layout");
+  return { ok: true, message: id ? "Service updated." : "Service added." };
+}
+
+// ---------------------------------------------------------------------------
+// Settings (owner)
+// ---------------------------------------------------------------------------
+
+const settingsSchema = z
+  .object({
+    spa_name: z.string().trim().min(2, "Enter the spa name.").max(80),
+    tagline: z.string().trim().max(120),
+    phone: z.string().trim().max(40),
+    email: z.union([z.literal(""), z.email("Enter a valid email.")]),
+    address: z.string().trim().max(200),
+    whatsapp: z.string().trim().max(40),
+    map_query: z.string().trim().max(200),
+    about: z.string().trim().max(2000),
+    open_hour: z.coerce.number().int().min(0).max(23),
+    close_hour: z.coerce.number().int().min(1).max(24),
+    capacity: z.coerce.number().int().min(1, "At least one room is needed.").max(50),
+    max_days_ahead: z.coerce.number().int().min(1).max(365),
+  })
+  .refine((s) => s.close_hour > s.open_hour, "Closing time must be after opening time.");
+
+export async function saveSettings(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const parsed = settingsSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("spa_settings")
+    .update({ ...parsed.data, updated_at: new Date().toISOString() })
+    .eq("id", 1);
+  if (error) return { ok: false, error: friendlyError(error) };
+
+  refresh();
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Settings saved." };
+}
+
+// ---------------------------------------------------------------------------
+// Staff (owner)
+// ---------------------------------------------------------------------------
+
+const newStaffSchema = z.object({
+  full_name: z.string().trim().min(2, "Enter their name.").max(100),
+  email: z.email("Enter a valid email."),
+  password: z.string().min(8, "Temporary password must be at least 8 characters."),
+  role: z.enum(["owner", "receptionist"]),
+});
+
+export async function addStaff(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const parsed = newStaffSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const v = parsed.data;
+  const email = v.email.toLowerCase();
+
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password: v.password,
+    email_confirm: true,
+    user_metadata: { full_name: v.full_name },
+  });
+  if (error || !data.user) {
+    return {
+      ok: false,
+      error: /already/i.test(error?.message ?? "")
+        ? "An account with this email already exists."
+        : "Could not create the account. Please try again.",
+    };
+  }
+
+  const { error: profileError } = await admin
+    .from("profiles")
+    .insert({ id: data.user.id, full_name: v.full_name, email, role: v.role });
+  if (profileError) {
+    await admin.auth.admin.deleteUser(data.user.id);
+    return { ok: false, error: friendlyError(profileError) };
+  }
+
+  refresh();
+  return { ok: true, message: `${v.full_name} can now sign in with ${email}.` };
+}
+
+export async function updateStaff(
+  id: string,
+  changes: { role?: "owner" | "receptionist"; active?: boolean },
+): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (id === auth.staff.id) return { ok: false, error: "You can't change your own access." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("profiles").update(changes).eq("id", id);
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true };
+}
