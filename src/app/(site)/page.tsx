@@ -34,8 +34,9 @@ export default function HomePage() {
       <section className="relative overflow-hidden bg-forest-950 text-cream-50">
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(74,122,91,0.45),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(201,169,110,0.18),transparent_50%)]"
+          className="ambient-glow absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(74,122,91,0.5),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(201,169,110,0.22),transparent_50%)]"
         />
+        <LeafMark className="float-gentle pointer-events-none absolute -bottom-28 -right-20 h-[30rem] w-[30rem] text-gold-400/5" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-20 md:grid-cols-[1.1fr_1fr] md:pt-20 md:pb-28">
           <div>
             <p className="eyebrow rise-in text-gold-300">Day spa &amp; wellness</p>
@@ -196,10 +197,10 @@ export default function HomePage() {
           {STEPS.map((s, i) => (
             <li
               key={s.n}
-              className="reveal card border-t-2 border-t-gold-400 p-8 transition-shadow duration-500 hover:shadow-xl hover:shadow-forest-900/5"
+              className="reveal card card-hover-lift border-t-2 border-t-gold-400 p-8"
               style={{ "--i": i } as React.CSSProperties}
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest-800 font-display text-xl text-gold-300">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest-800 font-display text-xl text-gold-300 transition-transform duration-300 group-hover:scale-110">
                 {s.n}
               </span>
               <h3 className="mt-5 font-display text-2xl text-forest-900">{s.title}</h3>
@@ -246,7 +247,7 @@ async function ServicesGrid() {
         <div key={s.id} className="reveal flex" style={{ "--i": i % 3 } as React.CSSProperties}>
         <Link
           href={`/book?service=${s.id}`}
-          className="group card flex flex-1 flex-col overflow-hidden transition-[transform,box-shadow,border-color] duration-500 ease-soft hover:-translate-y-1.5 hover:border-gold-300 hover:shadow-2xl hover:shadow-forest-900/10"
+          className="group card card-hover-lift flex flex-1 flex-col overflow-hidden"
         >
           <div className="relative aspect-[16/10] overflow-hidden sm:aspect-[4/3]">
             <Image
