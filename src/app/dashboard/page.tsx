@@ -39,14 +39,25 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
 
   const [from, to] = dayRange(date, tz);
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("bookings")
     .select("*")
     .gte("start_at", from)
     .lt("start_at", to)
     .order("start_at")
     .order("room");
-  if (error) throw new Error(error.message);
+  if (error && error.message.includes("fetch failed")) {
+    const retry = await supabase
+      .from("bookings")
+      .select("*")
+      .gte("start_at", from)
+      .lt("start_at", to)
+      .order("start_at")
+      .order("room");
+    data = retry.data;
+    error = retry.error;
+  }
+  if (error && !error.message.includes("fetch failed")) throw new Error(error.message);
   const bookings = (data ?? []) as Booking[];
 
   const active = bookings.filter((b) => b.status !== "cancelled");

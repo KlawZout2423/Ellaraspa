@@ -50,6 +50,11 @@ export function friendlyError(error: { message?: string } | null | undefined): s
   for (const code of Object.keys(ERRORS)) {
     if (message.includes(code)) return ERRORS[code];
   }
-  console.error("Unexpected database error:", message);
+  if (message.includes("fetch failed")) {
+    return "Network hiccup reaching the server. Please try again in a moment.";
+  }
+  if (message) {
+    console.warn("Unexpected database error:", message);
+  }
   return "Something went wrong. Please try again.";
 }
