@@ -26,7 +26,7 @@ export function ServiceForm({ service }: { service?: Service }) {
           name="price"
           type="number"
           min={0}
-          step={500}
+          step="any"
           className="field"
           defaultValue={service?.price}
           required
