@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
+import { Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   createPublicBooking,
@@ -100,7 +101,7 @@ export function BookingFlow(props: Props) {
   return (
     <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div className="min-w-0 space-y-10">
-        <Step n={1} title={mode === "staff" ? "Treatment" : "Choose your treatment"}>
+        <Step n={1} done={!!service} title={mode === "staff" ? "Treatment" : "Choose your treatment"}>
           {services.length === 0 ? (
             <p className="text-sm text-stone-600">No treatments are available right now.</p>
           ) : (
@@ -108,7 +109,7 @@ export function BookingFlow(props: Props) {
               {services.map((s) => (
                 <label
                   key={s.id}
-                  className={`relative flex cursor-pointer gap-4 rounded-2xl border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400 ${
+                  className={`group relative flex cursor-pointer gap-4 rounded-2xl border p-3 transition duration-300 ease-soft active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400 ${
                     s.id === serviceId
                       ? "border-forest-700 bg-forest-50 ring-1 ring-forest-700"
                       : "border-cream-200 bg-white hover:border-gold-400 hover:shadow-md hover:shadow-forest-900/5"
@@ -127,7 +128,13 @@ export function BookingFlow(props: Props) {
                   />
                   {mode === "public" && (
                     <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl">
-                      <Image src={serviceImage(s.name)} alt="" fill sizes="6rem" className="object-cover" />
+                      <Image
+                        src={serviceImage(s.name)}
+                        alt=""
+                        fill
+                        sizes="6rem"
+                        className="object-cover transition duration-700 ease-soft group-hover:scale-110"
+                      />
                     </span>
                   )}
                   <span className="flex min-w-0 flex-1 flex-col py-1">
@@ -145,9 +152,9 @@ export function BookingFlow(props: Props) {
                   {s.id === serviceId && (
                     <span
                       aria-hidden="true"
-                      className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-forest-800 text-xs text-cream-50"
+                      className="pop absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-forest-800 text-cream-50 shadow-md"
                     >
-                      ✓
+                      <Check className="h-4 w-4" strokeWidth={3} />
                     </span>
                   )}
                 </label>
@@ -156,7 +163,7 @@ export function BookingFlow(props: Props) {
           )}
         </Step>
 
-        <Step n={2} title="Pick a date">
+        <Step n={2} done={!!startAt} title="Pick a date">
           <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2">
             {quickDates.map((d) => {
               const [weekday, day, month] = formatDate(d, timezone, "short").replace(",", "").split(" ");
@@ -166,10 +173,10 @@ export function BookingFlow(props: Props) {
                   type="button"
                   onClick={() => setDate(d)}
                   aria-pressed={d === date}
-                  className={`flex w-16 shrink-0 snap-start flex-col items-center rounded-xl border py-2.5 text-xs transition ${
+                  className={`flex w-16 shrink-0 snap-start flex-col items-center rounded-xl border py-2.5 text-xs transition duration-300 ease-soft active:scale-95 ${
                     d === date
-                      ? "border-forest-800 bg-forest-800 text-cream-50"
-                      : "border-cream-200 bg-white text-forest-800 hover:border-gold-400"
+                      ? "-translate-y-0.5 border-forest-800 bg-forest-800 text-cream-50 shadow-lg shadow-forest-900/20"
+                      : "border-cream-200 bg-white text-forest-800 hover:-translate-y-0.5 hover:border-gold-400"
                   }`}
                 >
                   <span className="uppercase opacity-80">{d === today ? "Today" : weekday}</span>
@@ -192,36 +199,40 @@ export function BookingFlow(props: Props) {
           </label>
         </Step>
 
-        <Step n={3} title="Choose a time">
+        <Step n={3} done={!!startAt} title="Choose a time">
           <p className="mb-3 text-sm text-stone-600">{formatDate(date, timezone)}</p>
           {loadingSlots && slots === null ? (
             <SlotSkeleton />
           ) : slotError ? (
             <p className="text-sm text-red-700">{slotError}</p>
           ) : openSlots.length === 0 ? (
-            <p className="rounded-xl bg-cream-100 p-4 text-sm text-stone-600">
+            <p className="value-in rounded-xl bg-cream-100 p-4 text-sm text-stone-600">
               No times left on this day. Please try another date.
             </p>
           ) : (
             <div
-              className={`grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 ${loadingSlots ? "opacity-50" : ""}`}
+              key={date}
+              className={`stagger grid grid-cols-3 gap-2 transition-opacity duration-300 sm:grid-cols-4 md:grid-cols-5 ${loadingSlots ? "opacity-40" : ""}`}
             >
-              {openSlots.map((s) => (
+              {openSlots.map((s, i) => (
                 <button
                   key={s.start}
                   type="button"
+                  style={{ "--i": i } as React.CSSProperties}
                   onClick={() => {
                     setStartAt(s.start);
                     goTo("step-4");
                   }}
                   aria-pressed={s.start === startAt}
-                  className={`rounded-lg border px-2 py-3 text-sm transition active:scale-95 ${
+                  className={`rounded-lg border px-2 py-3 text-sm transition duration-300 ease-soft active:scale-95 ${
                     s.start === startAt
-                      ? "border-forest-800 bg-forest-800 text-cream-50"
-                      : "border-cream-200 bg-white text-forest-800 hover:border-gold-400"
+                      ? "border-forest-800 bg-forest-800 text-cream-50 shadow-lg shadow-forest-900/20"
+                      : "border-cream-200 bg-white text-forest-800 hover:-translate-y-0.5 hover:border-gold-400 hover:shadow-md"
                   }`}
                 >
-                  {formatTime(s.start, timezone)}
+                  <span className={s.start === startAt ? "pop inline-block" : "inline-block"}>
+                    {formatTime(s.start, timezone)}
+                  </span>
                   {mode === "staff" && (
                     <span className="block text-[10px] opacity-70">{s.remaining} free</span>
                   )}
@@ -231,7 +242,11 @@ export function BookingFlow(props: Props) {
           )}
         </Step>
 
-        <Step n={4} title={mode === "staff" ? "Customer details" : "Your details"}>
+        <Step
+          n={4}
+          done={form.name.trim().length >= 2 && form.phone.replace(/\D/g, "").length >= 7}
+          title={mode === "staff" ? "Customer details" : "Your details"}
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="name">
@@ -293,8 +308,8 @@ export function BookingFlow(props: Props) {
 
       <aside className="card sticky top-24 overflow-hidden">
         {service && mode === "public" && (
-          <div className="relative h-32">
-            <Image src={serviceImage(service.name)} alt="" fill sizes="20rem" className="object-cover" />
+          <div key={service.id} className="value-in relative h-32 overflow-hidden">
+            <Image src={serviceImage(service.name)} alt="" fill sizes="20rem" className="zoom-in object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-white to-transparent" />
           </div>
         )}
@@ -310,11 +325,12 @@ export function BookingFlow(props: Props) {
           <p className="mt-4 text-xs text-stone-500">Payment is taken at the spa after your treatment.</p>
         )}
         {error && (
-          <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          <p key={error} role="alert" className="value-in mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
             {error}
           </p>
         )}
         <button type="submit" className="btn-primary mt-5 w-full" disabled={!ready || submitting}>
+          {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {submitting ? "Booking…" : mode === "staff" ? "Create booking" : "Confirm booking"}
         </button>
         </div>
@@ -323,12 +339,26 @@ export function BookingFlow(props: Props) {
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Step({
+  n,
+  title,
+  done,
+  children,
+}: {
+  n: number;
+  title: string;
+  done: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <section id={`step-${n}`} className="scroll-mt-24">
       <h2 className="mb-4 flex items-center gap-3 font-display text-2xl text-forest-900">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full border border-gold-500 font-sans text-xs text-gold-600">
-          {n}
+        <span
+          className={`flex h-8 w-8 items-center justify-center rounded-full border font-sans text-xs transition-colors duration-500 ${
+            done ? "border-forest-700 bg-forest-700 text-cream-50" : "border-gold-500 text-gold-600"
+          }`}
+        >
+          {done ? <Check key="done" className="pop h-4 w-4" strokeWidth={3} aria-label="Done" /> : n}
         </span>
         {title}
       </h2>
@@ -341,7 +371,9 @@ function Row({ label, value }: { label: string; value?: string }) {
   return (
     <div className="flex justify-between gap-4">
       <dt className="text-stone-500">{label}</dt>
-      <dd className={value ? "text-right text-forest-900" : "text-stone-300"}>{value ?? "—"}</dd>
+      <dd key={value ?? "empty"} className={value ? "value-in text-right text-forest-900" : "text-stone-300"}>
+        {value ?? "—"}
+      </dd>
     </div>
   );
 }
@@ -350,7 +382,7 @@ function SlotSkeleton() {
   return (
     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
       {Array.from({ length: 10 }, (_, i) => (
-        <div key={i} className="h-11 animate-pulse rounded-lg bg-cream-100" />
+        <div key={i} className="h-11 skeleton rounded-lg" />
       ))}
     </div>
   );

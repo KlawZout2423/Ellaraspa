@@ -5,7 +5,10 @@ import { telHref, whatsappHref } from "@/lib/contact";
 export function ContactFab({ phone, whatsapp }: { phone: string; whatsapp: string }) {
   if (!phone && !whatsapp) return null;
   return (
-    <div className="fixed right-4 bottom-24 z-40 flex flex-col gap-3 md:right-6 md:bottom-6">
+    <div
+      style={{ viewTransitionName: "contact-fab" }}
+      className="rise-in fixed right-4 bottom-24 z-40 flex flex-col gap-3 [animation-delay:800ms] md:right-6 md:bottom-6"
+    >
       {whatsapp && (
         <a
           href={whatsappHref(whatsapp, "Hello Elara, I'd like to book a treatment.")}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Reveal, Swap } from "@/components/motion";
 import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
@@ -31,9 +31,9 @@ export default function BookingsPage({ searchParams }: PageProps<"/dashboard/boo
         }
       />
       <div className="p-5 sm:p-8">
-        <Suspense fallback={<PanelSkeleton className="h-96" />}>
+        <Reveal fallback={<PanelSkeleton className="h-96" />}>
           <BookingList searchParams={searchParams} />
-        </Suspense>
+        </Reveal>
       </div>
     </>
   );
@@ -97,6 +97,7 @@ async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings
         </form>
       </div>
 
+      <Swap id={`${view}:${q}`}>
       {bookings.length === 0 ? (
         <p className="card p-8 text-center text-sm text-stone-500">No bookings found.</p>
       ) : (
@@ -140,6 +141,7 @@ async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings
           </table>
         </div>
       )}
+      </Swap>
     </div>
   );
 }

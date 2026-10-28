@@ -56,6 +56,7 @@ export function MobileTabBar({ phone }: { phone: string }) {
   return (
     <nav
       aria-label="Main"
+      style={{ viewTransitionName: "tab-bar" }}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-cream-200 bg-cream-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="grid grid-cols-5">
@@ -65,12 +66,18 @@ export function MobileTabBar({ phone }: { phone: string }) {
             <li key={label}>
               <Link
                 href={href}
-                className={`flex flex-col items-center gap-1 py-2 text-[0.75rem] font-medium ${
+                className={`relative flex flex-col items-center gap-1 py-2 text-[0.75rem] font-medium transition-colors duration-300 ${
                   active ? "text-forest-900" : "text-stone-600"
                 }`}
               >
                 <span
-                  className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
+                  aria-hidden="true"
+                  className={`absolute bottom-0.5 h-1 w-1 rounded-full bg-gold-500 transition-all duration-500 ease-soft ${
+                    active ? "scale-100 opacity-100" : "scale-0 opacity-0"
+                  }`}
+                />
+                <span
+                  className={`flex h-10 w-10 items-center justify-center rounded-full transition duration-300 ease-soft active:scale-90 ${
                     primary
                       ? "-mt-5 h-12 w-12 bg-forest-800 text-cream-50 shadow-lg shadow-forest-900/30"
                       : active

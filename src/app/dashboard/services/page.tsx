@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { PageHeader, PanelSkeleton } from "@/components/ui";
 import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -16,9 +16,9 @@ export default function ServicesPage() {
         description="Every treatment is booked as a one-hour appointment."
       />
       <div className="p-5 sm:p-8">
-        <Suspense fallback={<PanelSkeleton className="h-96" />}>
+        <Reveal fallback={<PanelSkeleton className="h-96" />}>
           <ServiceList />
-        </Suspense>
+        </Reveal>
       </div>
     </>
   );

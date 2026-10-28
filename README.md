@@ -25,7 +25,7 @@ dashboard for reception and the owner.
 ## Setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Create the database:** open *SQL Editor*, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), run it.
+2. **Create the database:** open *SQL Editor* and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, then `0002_feedback_contact.sql`).
 3. **Turn off public sign-ups:** *Authentication → Sign In / Providers → Email* → disable "Allow new users to sign up". Staff accounts are created by the owner from the dashboard.
 4. **Environment:** copy `.env.example` to `.env.local` and fill in the keys from *Project Settings → API*.
 5. **Install & create the owner account:**

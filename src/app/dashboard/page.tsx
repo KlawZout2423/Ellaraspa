@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Reveal, Swap } from "@/components/motion";
 import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Schedule" };
 
 export default function SchedulePage({ searchParams }: PageProps<"/dashboard">) {
   return (
-    <Suspense
+    <Reveal
       fallback={
         <>
           <PageHeader title="Schedule" />
@@ -24,7 +24,7 @@ export default function SchedulePage({ searchParams }: PageProps<"/dashboard">) 
       }
     >
       <Schedule searchParams={searchParams} />
-    </Suspense>
+    </Reveal>
   );
 }
 
@@ -67,15 +67,29 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
         }
         actions={
           <>
-            <Link href={`/dashboard?date=${addDays(date, -1)}`} className="btn-outline btn-sm" aria-label="Previous day">
+            <Link
+              href={`/dashboard?date=${addDays(date, -1)}`}
+              transitionTypes={["nav-back"]}
+              className="btn-outline btn-sm"
+              aria-label="Previous day"
+            >
               ←
             </Link>
             {date !== today && (
-              <Link href="/dashboard" className="btn-outline btn-sm">
+              <Link
+                href="/dashboard"
+                transitionTypes={[date > today ? "nav-back" : "nav-forward"]}
+                className="btn-outline btn-sm"
+              >
                 Today
               </Link>
             )}
-            <Link href={`/dashboard?date=${addDays(date, 1)}`} className="btn-outline btn-sm" aria-label="Next day">
+            <Link
+              href={`/dashboard?date=${addDays(date, 1)}`}
+              transitionTypes={["nav-forward"]}
+              className="btn-outline btn-sm"
+              aria-label="Next day"
+            >
               →
             </Link>
             <DatePicker value={date} />
@@ -86,6 +100,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
         }
       />
 
+      <Swap id={date}>
       <div className="p-5 sm:p-8">
         <div className="card divide-y divide-cream-200 overflow-hidden">
           {hours.map((hour) => {
@@ -142,6 +157,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
           })}
         </div>
       </div>
+      </Swap>
     </>
   );
 }

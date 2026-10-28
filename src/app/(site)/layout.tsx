@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { ContactFab } from "@/components/contact-fab";
 import { Logo } from "@/components/logo";
+import { SiteHeader } from "@/components/site-header";
 import { HeaderLinks, HeaderNav, MobileTabBar } from "@/components/site-nav";
 import { telHref } from "@/lib/contact";
 import { getSettings } from "@/lib/data";
@@ -11,8 +12,8 @@ import { formatHour } from "@/lib/time";
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-cream-200/70 bg-cream-50/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
+      <SiteHeader>
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 transition-[padding] duration-500 ease-soft group-data-[scrolled=true]:py-2.5">
           <Link href="/" aria-label="Elara Spa home">
             <Logo />
           </Link>
@@ -20,7 +21,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
             <HeaderNav />
           </Suspense>
         </div>
-      </header>
+      </SiteHeader>
       <main className="flex-1 pb-20 md:pb-0">{children}</main>
       <footer className="bg-forest-950 pb-20 text-cream-200 md:pb-0">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">

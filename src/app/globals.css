@@ -33,10 +33,15 @@
 
   --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-cormorant), Georgia, serif;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
   color-scheme: light;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 body {
@@ -56,71 +61,338 @@ body {
   color: var(--color-forest-950);
 }
 
-@utility btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium tracking-wide transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 disabled:cursor-not-allowed disabled:opacity-50;
-  }
-@utility btn-primary {
-    @apply btn bg-forest-800 text-cream-50 hover:bg-forest-700;
-  }
-@utility btn-gold {
-    @apply btn bg-gold-500 text-forest-950 hover:bg-gold-400;
-  }
-@utility btn-outline {
-    @apply btn border border-forest-800/20 text-forest-800 hover:border-forest-800/50 hover:bg-forest-50;
-  }
-@utility btn-sm {
-    @apply px-4 py-2 text-xs;
-  }
-@utility field {
-    @apply block w-full rounded-lg border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-forest-950 placeholder:text-stone-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-300/50 focus:outline-none disabled:bg-cream-100;
-  }
-@utility label {
-    @apply mb-1.5 block text-xs font-medium tracking-wide text-forest-800 uppercase;
-  }
-@utility card {
-    @apply rounded-2xl border border-cream-200 bg-white;
-  }
-@utility eyebrow {
-    @apply text-xs font-medium tracking-[0.25em] text-gold-600 uppercase;
-  }
+/* ---------------------------------------------------------------------------
+   Components
+--------------------------------------------------------------------------- */
 
-/* Motion: gentle entrances, skipped for people who prefer reduced motion. */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium tracking-wide transition-[color,background-color,border-color,box-shadow,transform] duration-300 ease-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+}
+@utility btn-primary {
+  @apply btn bg-forest-800 text-cream-50 hover:bg-forest-700 hover:shadow-lg hover:shadow-forest-900/20;
+}
+@utility btn-gold {
+  @apply btn relative isolate overflow-hidden bg-gold-500 text-forest-950 hover:bg-gold-400 hover:shadow-lg hover:shadow-gold-600/30;
+
+  /* A soft light sweep across the button on hover. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.8s var(--ease-out);
+  }
+  &:hover::after {
+    transform: translateX(120%);
+  }
+}
+@utility btn-outline {
+  @apply btn border border-forest-800/20 text-forest-800 hover:border-forest-800/50 hover:bg-forest-50;
+}
+@utility btn-sm {
+  @apply px-4 py-2 text-xs;
+}
+@utility field {
+  @apply block w-full rounded-lg border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-forest-950 transition-[border-color,box-shadow] duration-200 placeholder:text-stone-400 focus:border-gold-500 focus:ring-4 focus:ring-gold-300/30 focus:outline-none disabled:bg-cream-100;
+}
+@utility label {
+  @apply mb-1.5 block text-xs font-medium tracking-wide text-forest-800 uppercase;
+}
+@utility card {
+  @apply rounded-2xl border border-cream-200 bg-white;
+}
+@utility eyebrow {
+  @apply text-xs font-medium tracking-[0.25em] text-gold-600 uppercase;
+}
+
+/* Loading placeholder with a gentle moving sheen. */
+@utility skeleton {
+  background: linear-gradient(
+    100deg,
+    var(--color-cream-100) 30%,
+    var(--color-cream-200) 50%,
+    var(--color-cream-100) 70%
+  );
+  background-size: 300% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.arch {
+  border-radius: 999px 999px 1.5rem 1.5rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Motion
+   Everything below only runs when html[data-motion] is set, which a tiny head
+   script does unless the visitor prefers reduced motion.
+--------------------------------------------------------------------------- */
+
 @keyframes rise {
   from {
     opacity: 0;
     transform: translateY(1.5rem);
   }
+}
+@keyframes slow-zoom {
+  from {
+    transform: scale(1.1);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+@keyframes tap {
+  50% {
+    transform: scale(0.94);
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes ring {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes value-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes reveal-failsafe {
   to {
     opacity: 1;
     transform: none;
   }
 }
 
-@keyframes slow-zoom {
+html:not([data-motion]) .skeleton {
+  animation: none;
+}
+
+/* Hero entrance and slow photo settle. */
+html[data-motion] .rise-in {
+  animation: rise 1s var(--ease-out) both;
+}
+html[data-motion] .zoom-in {
+  animation: slow-zoom 2.6s var(--ease-out) both;
+}
+html[data-motion] .float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* Scroll reveal: ScrollReveal adds .in when an element scrolls into view.
+   Put --i on siblings to stagger them. */
+html[data-motion] .reveal {
+  opacity: 0;
+  transform: translateY(2rem);
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 1s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 90ms);
+  /* Never leave content hidden if scripts fail. */
+  animation: reveal-failsafe 0s 3s forwards;
+}
+html[data-motion] .reveal[data-from="left"] {
+  transform: translateX(-2.5rem);
+}
+html[data-motion] .reveal[data-from="right"] {
+  transform: translateX(2.5rem);
+}
+html[data-motion] .reveal[data-from="scale"] {
+  transform: scale(0.94);
+}
+html[data-motion] .reveal.in {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+/* Small feedback moments. */
+html[data-motion] .pop {
+  animation: pop 0.55s var(--ease-spring) both;
+}
+html[data-motion] .draw {
+  animation: draw 0.6s var(--ease-in-out) both;
+}
+html[data-motion] .value-in {
+  animation: value-in 0.4s var(--ease-out) both;
+}
+html[data-motion] .stagger > * {
+  /* backwards: only hold the start state, so hover transforms still glide afterwards */
+  animation: rise 0.5s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+html[data-motion] .ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid currentColor;
+  animation: ring 1.6s var(--ease-out) 0.4s 2;
+}
+
+/* ---------------------------------------------------------------------------
+   Page transitions (React <ViewTransition>)
+--------------------------------------------------------------------------- */
+
+::view-transition {
+  pointer-events: none;
+}
+
+/* Header, bottom bar and dashboard sidebar stay put while pages change. */
+::view-transition-group(site-header),
+::view-transition-group(tab-bar),
+::view-transition-group(contact-fab),
+::view-transition-group(dash-sidebar) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header),
+::view-transition-old(tab-bar),
+::view-transition-old(contact-fab),
+::view-transition-old(dash-sidebar) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(tab-bar),
+::view-transition-new(contact-fab),
+::view-transition-new(dash-sidebar) {
+  animation: none;
+}
+
+@keyframes vt-fade {
   from {
-    transform: scale(1.08);
+    opacity: 0;
+    filter: blur(4px);
   }
+}
+@keyframes vt-fade-out {
   to {
-    transform: scale(1);
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+@keyframes vt-up {
+  from {
+    transform: translateY(18px);
+  }
+}
+@keyframes vt-up-out {
+  to {
+    transform: translateY(-10px);
+  }
+}
+@keyframes vt-down-out {
+  to {
+    transform: translateY(12px);
+  }
+}
+@keyframes vt-slide {
+  from {
+    translate: var(--slide-offset);
+  }
+}
+@keyframes vt-slide-out {
+  to {
+    translate: var(--slide-offset);
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .rise-in {
-    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .zoom-in {
-    animation: slow-zoom 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
-  }
+/* Whole page: old fades up and away, new rises in after it. */
+::view-transition-old(.page-out) {
+  animation:
+    180ms var(--ease-in-out) both vt-fade-out,
+    180ms var(--ease-in-out) both vt-up-out;
+}
+::view-transition-new(.page-in) {
+  animation:
+    380ms var(--ease-out) 140ms both vt-fade,
+    560ms var(--ease-out) 140ms both vt-up;
 }
 
-.arch {
-  border-radius: 999px 999px 1.5rem 1.5rem;
+/* Loading skeleton hands over to real content. */
+::view-transition-old(.skeleton-out) {
+  animation:
+    150ms ease-out both vt-fade-out,
+    150ms ease-out both vt-down-out;
+}
+::view-transition-new(.content-in) {
+  animation:
+    260ms var(--ease-out) 120ms both vt-fade,
+    480ms var(--ease-out) both vt-up;
+}
+
+/* Same view, new content (tabs, filters). */
+::view-transition-old(.swap) {
+  animation: 140ms ease-out both vt-fade-out;
+}
+::view-transition-new(.swap) {
+  animation: 280ms var(--ease-out) 100ms both vt-fade;
+}
+
+/* Directional: next day slides in from the right, previous from the left. */
+::view-transition-old(.nav-forward) {
+  --slide-offset: -48px;
+  animation:
+    150ms ease-in both vt-fade-out,
+    400ms var(--ease-in-out) both vt-slide-out;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 48px;
+  animation:
+    260ms var(--ease-out) 120ms both vt-fade,
+    420ms var(--ease-in-out) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 48px;
+  animation:
+    150ms ease-in both vt-fade-out,
+    400ms var(--ease-in-out) both vt-slide-out;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -48px;
+  animation:
+    260ms var(--ease-out) 120ms both vt-fade,
+    420ms var(--ease-in-out) both vt-slide;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
 }

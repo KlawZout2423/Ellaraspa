@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { BookingFlow } from "@/components/booking-flow";
 import { getActiveServices, getSettings } from "@/lib/data";
 import { todayIn } from "@/lib/time";
@@ -25,9 +25,9 @@ export default function BookPage({ searchParams }: PageProps<"/book">) {
         </div>
       </section>
       <div className="mx-auto max-w-6xl px-5 py-12 sm:py-16">
-        <Suspense fallback={<div className="card h-96 animate-pulse bg-cream-100" />}>
+        <Reveal fallback={<div className="card h-96 skeleton" />}>
           <Flow searchParams={searchParams} />
-        </Suspense>
+        </Reveal>
       </div>
     </>
   );

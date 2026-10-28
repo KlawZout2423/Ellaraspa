@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 function publicEnv() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -16,6 +17,7 @@ function publicEnv() {
 
 /** Client acting as the signed-in staff member (reads the auth cookies). */
 export async function createClient() {
+  await connection();
   const { url, key } = publicEnv();
   const cookieStore = await cookies();
   return createServerClient(url, key, {

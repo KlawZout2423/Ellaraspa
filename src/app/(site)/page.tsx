@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { LeafMark } from "@/components/logo";
 import { getActiveServices, getSettings } from "@/lib/data";
 import { formatMoney } from "@/lib/format";
@@ -86,12 +86,14 @@ export default function HomePage() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-forest-950/40 to-transparent" />
             </div>
-            <div className="rise-in absolute -bottom-6 -left-4 flex items-center gap-3 rounded-2xl bg-cream-50 px-5 py-4 text-forest-900 shadow-xl shadow-black/20 [animation-delay:600ms] sm:-left-10">
+            <div className="rise-in absolute -bottom-6 -left-4 [animation-delay:600ms] sm:-left-10">
+            <div className="float flex items-center gap-3 rounded-2xl bg-cream-50 px-5 py-4 text-forest-900 shadow-xl shadow-black/20 [animation-delay:1.6s]">
               <LeafMark className="h-8 w-8 text-gold-500" />
               <div>
                 <p className="font-display text-lg leading-tight">Your hour of calm</p>
                 <p className="text-xs text-stone-500">Book online in under a minute</p>
               </div>
+            </div>
             </div>
           </div>
         </div>
@@ -111,7 +113,7 @@ export default function HomePage() {
 
       {/* Intro */}
       <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-24 md:grid-cols-2">
-        <div className="reveal relative h-[26rem] sm:h-[30rem]">
+        <div data-from="left" className="reveal relative h-[26rem] sm:h-[30rem]">
           <div className="absolute top-0 left-0 h-[78%] w-[62%] overflow-hidden rounded-2xl">
             <Image src="/images/candles.jpg" alt="Candles and reed diffuser" fill sizes="(min-width: 768px) 22rem, 60vw" className="object-cover" />
           </div>
@@ -120,7 +122,7 @@ export default function HomePage() {
           </div>
           <LeafMark className="absolute right-8 top-6 h-16 w-16 text-gold-400/60" />
         </div>
-        <div className="reveal">
+        <div data-from="right" className="reveal" style={{ "--i": 1 } as React.CSSProperties}>
           <p className="eyebrow">Welcome to Elara</p>
           <h2 className="mt-3 font-display text-4xl leading-tight text-forest-900 sm:text-5xl">
             A quiet place to <em className="text-gold-600">slow down</em>
@@ -134,8 +136,8 @@ export default function HomePage() {
               ["Skilled therapists", "Trained hands that listen to what your body needs."],
               ["Natural ingredients", "Botanical oils, scrubs and masks chosen for your skin."],
               ["Private rooms", "Your own calm space from the moment you arrive."],
-            ].map(([title, text]) => (
-              <li key={title} className="flex gap-4">
+            ].map(([title, text], i) => (
+              <li key={title} className="reveal flex gap-4" style={{ "--i": i + 2 } as React.CSSProperties}>
                 <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest-100 text-forest-700">
                   <LeafMark className="h-4 w-4" />
                 </span>
@@ -163,9 +165,9 @@ export default function HomePage() {
               See available times
             </Link>
           </div>
-          <Suspense fallback={<ServicesSkeleton />}>
+          <Reveal fallback={<ServicesSkeleton />}>
             <ServicesGrid />
-          </Suspense>
+          </Reveal>
         </div>
       </section>
 
@@ -173,7 +175,7 @@ export default function HomePage() {
       <section className="relative isolate overflow-hidden">
         <Image src="/images/ambience.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover" />
         <div className="absolute inset-0 -z-10 bg-forest-950/65" />
-        <div className="reveal mx-auto max-w-3xl px-5 py-28 text-center text-cream-50 sm:py-36">
+        <div data-from="scale" className="reveal mx-auto max-w-3xl px-5 py-28 text-center text-cream-50 sm:py-36">
           <LeafMark className="mx-auto h-10 w-10 text-gold-300" />
           <p className="mt-6 font-display text-4xl leading-tight italic sm:text-5xl">
             &ldquo;Leave the noise at the door. In here, the only thing on the schedule is you.&rdquo;
@@ -191,8 +193,12 @@ export default function HomePage() {
           <h2 className="mt-3 font-display text-4xl text-forest-900 sm:text-5xl">Simple from start to finish</h2>
         </div>
         <ol className="mt-14 grid gap-6 md:grid-cols-3">
-          {STEPS.map((s) => (
-            <li key={s.n} className="reveal card border-t-2 border-t-gold-400 p-8">
+          {STEPS.map((s, i) => (
+            <li
+              key={s.n}
+              className="reveal card border-t-2 border-t-gold-400 p-8 transition-shadow duration-500 hover:shadow-xl hover:shadow-forest-900/5"
+              style={{ "--i": i } as React.CSSProperties}
+            >
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest-800 font-display text-xl text-gold-300">
                 {s.n}
               </span>
@@ -212,9 +218,9 @@ export default function HomePage() {
             <p className="mt-4 max-w-md text-cream-200/80">
               Need to change or cancel? Just call us with your booking reference and we&apos;ll sort it out.
             </p>
-            <Suspense fallback={<div className="mt-8 h-24" />}>
+            <Reveal fallback={<div className="mt-8 h-24" />}>
               <VisitDetails />
-            </Suspense>
+            </Reveal>
             <Link href="/book" className="btn-gold mt-10">
               Book an appointment
             </Link>
@@ -236,20 +242,21 @@ async function ServicesGrid() {
   }
   return (
     <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {services.map((s) => (
+      {services.map((s, i) => (
+        <div key={s.id} className="reveal flex" style={{ "--i": i % 3 } as React.CSSProperties}>
         <Link
-          key={s.id}
           href={`/book?service=${s.id}`}
-          className="reveal group card flex flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:border-gold-300 hover:shadow-2xl hover:shadow-forest-900/10"
+          className="group card flex flex-1 flex-col overflow-hidden transition-[transform,box-shadow,border-color] duration-500 ease-soft hover:-translate-y-1.5 hover:border-gold-300 hover:shadow-2xl hover:shadow-forest-900/10"
         >
-          <div className="relative aspect-[4/3] overflow-hidden">
+          <div className="relative aspect-[16/10] overflow-hidden sm:aspect-[4/3]">
             <Image
               src={serviceImage(s.name)}
               alt=""
               fill
               sizes="(min-width: 1024px) 22rem, (min-width: 640px) 45vw, 90vw"
-              className="object-cover transition duration-700 group-hover:scale-105"
+              className="object-cover transition duration-1000 ease-soft group-hover:scale-110"
             />
+            <div className="absolute inset-0 bg-gradient-to-t from-forest-950/30 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
             <span className="absolute top-4 right-4 rounded-full bg-cream-50/95 px-3 py-1 text-sm font-medium text-forest-900 shadow">
               {formatMoney(s.price, settings.currency)}
             </span>
@@ -266,6 +273,7 @@ async function ServicesGrid() {
             </span>
           </div>
         </Link>
+        </div>
       ))}
     </div>
   );
@@ -275,7 +283,7 @@ function ServicesSkeleton() {
   return (
     <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="card h-96 animate-pulse bg-cream-100" />
+        <div key={i} className="card h-80 skeleton sm:h-96" />
       ))}
     </div>
   );

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { PageHeader, PanelSkeleton } from "@/components/ui";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
@@ -12,9 +12,9 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" description="Contact details, opening hours and booking rules." />
       <div className="max-w-3xl p-5 sm:p-8">
-        <Suspense fallback={<PanelSkeleton className="h-96" />}>
+        <Reveal fallback={<PanelSkeleton className="h-96" />}>
           <Content />
-        </Suspense>
+        </Reveal>
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "./supabase/server";
 import type { StaffRole } from "./types";
 
@@ -8,6 +9,7 @@ export type Staff = { id: string; email: string; fullName: string; role: StaffRo
 
 /** The signed-in, active staff member, or null. Memoised per request. */
 export const getStaff = cache(async (): Promise<Staff | null> => {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },

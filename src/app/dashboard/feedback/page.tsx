@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { Star } from "lucide-react";
 import { PageHeader, PanelSkeleton } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
@@ -23,9 +23,9 @@ export default function FeedbackPage() {
     <>
       <PageHeader title="Guest feedback" description="Ratings left by guests after a completed visit." />
       <div className="p-5 sm:p-8">
-        <Suspense fallback={<PanelSkeleton className="h-96" />}>
+        <Reveal fallback={<PanelSkeleton className="h-96" />}>
           <FeedbackList />
-        </Suspense>
+        </Reveal>
       </div>
     </>
   );
@@ -72,7 +72,7 @@ async function FeedbackList() {
                 <td className="w-8 py-1 text-stone-600">{n}★</td>
                 <td className="py-1">
                   <div className="h-2 rounded-full bg-cream-100">
-                    <div className="h-full rounded-full bg-gold-500" style={{ width: `${(c / rows.length) * 100}%` }} />
+                    <div className="draw h-full origin-left rounded-full bg-gold-500" style={{ width: `${(c / rows.length) * 100}%` }} />
                   </div>
                 </td>
                 <td className="w-8 py-1 text-right tabular-nums">{c}</td>

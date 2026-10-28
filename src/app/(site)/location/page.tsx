@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { Car, Clock, Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import { getSettings } from "@/lib/data";
 import { mapQuery, mapsDirectionsHref, mapsEmbedSrc, telHref, whatsappHref } from "@/lib/contact";
@@ -21,9 +21,9 @@ export default function LocationPage() {
           </h1>
         </div>
       </section>
-      <Suspense fallback={<div className="mx-auto h-[32rem] max-w-6xl animate-pulse px-5 py-12" />}>
+      <Reveal fallback={<div className="mx-auto my-12 h-[32rem] max-w-6xl skeleton rounded-2xl" />}>
         <Details />
-      </Suspense>
+      </Reveal>
     </>
   );
 }

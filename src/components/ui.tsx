@@ -32,5 +32,5 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
 }
 
 export function PanelSkeleton({ className = "h-64" }: { className?: string }) {
-  return <div className={`card animate-pulse bg-cream-100 ${className}`} />;
+  return <div className={`card skeleton ${className}`} />;
 }

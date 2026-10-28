@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { PageHeader, PanelSkeleton } from "@/components/ui";
 import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -16,9 +16,9 @@ export default function StaffPage() {
         description="Receptionists manage bookings. Owners can also change services, prices, staff and settings."
       />
       <div className="space-y-6 p-5 sm:p-8">
-        <Suspense fallback={<PanelSkeleton className="h-96" />}>
+        <Reveal fallback={<PanelSkeleton className="h-96" />}>
           <StaffList />
-        </Suspense>
+        </Reveal>
       </div>
     </>
   );

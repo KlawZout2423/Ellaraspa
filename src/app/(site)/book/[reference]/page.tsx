@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { CalendarPlus, Check, MapPin, MessageCircle, Phone } from "lucide-react";
 import { telHref, whatsappHref } from "@/lib/contact";
 import { getSettings } from "@/lib/data";
@@ -18,9 +18,9 @@ export const metadata: Metadata = { title: "Your booking", robots: { index: fals
 export default function BookingStatusPage({ params }: PageProps<"/book/[reference]">) {
   return (
     <div className="mx-auto max-w-2xl px-5 py-12 sm:py-16">
-      <Suspense fallback={<div className="card h-[36rem] animate-pulse bg-cream-100" />}>
+      <Reveal fallback={<div className="card h-[36rem] skeleton" />}>
         <BookingStatus params={params} />
-      </Suspense>
+      </Reveal>
     </div>
   );
 }
@@ -67,8 +67,8 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
         <div className="relative isolate bg-forest-900 px-8 py-10 text-center text-cream-50">
           <Image src={serviceImage(booking.service_name)} alt="" fill sizes="42rem" className="-z-10 object-cover opacity-25" />
           {booking.status === "confirmed" && (
-            <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gold-500 text-forest-950">
-              <Check className="h-7 w-7" strokeWidth={3} aria-hidden="true" />
+            <span className="pop ring relative mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gold-500 text-gold-300 [animation-delay:250ms]">
+              <Check className="h-8 w-8 text-forest-950" strokeWidth={3} aria-hidden="true" />
             </span>
           )}
           <h1 className="font-display text-4xl">{title}</h1>
@@ -156,13 +156,18 @@ function Timeline({ status }: { status: BookingStatus }) {
         return (
           <li key={label} className="relative flex flex-1 flex-col items-center text-center">
             {i > 0 && (
-              <span
-                aria-hidden="true"
-                className={`absolute top-4 right-1/2 h-0.5 w-full ${done ? "bg-forest-700" : "bg-cream-200"}`}
-              />
+              <span aria-hidden="true" className="absolute top-4 right-1/2 h-0.5 w-full overflow-hidden bg-cream-200">
+                {done && (
+                  <span
+                    className="draw block h-full w-full origin-left bg-forest-700"
+                    style={{ animationDelay: `${300 + (i - 1) * 450}ms` }}
+                  />
+                )}
+              </span>
             )}
             <span
-              className={`relative flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
+              style={done ? { animationDelay: `${i * 450}ms` } : undefined}
+              className={`relative flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${done ? "pop " : ""}${
                 missed
                   ? "bg-stone-200 text-stone-600"
                   : done

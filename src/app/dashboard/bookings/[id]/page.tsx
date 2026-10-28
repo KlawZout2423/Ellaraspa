@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Booking" };
 
 export default function BookingPage({ params }: PageProps<"/dashboard/bookings/[id]">) {
   return (
-    <Suspense
+    <Reveal
       fallback={
         <>
           <PageHeader title="Booking" />
@@ -26,7 +26,7 @@ export default function BookingPage({ params }: PageProps<"/dashboard/bookings/[
       }
     >
       <BookingDetail params={params} />
-    </Suspense>
+    </Reveal>
   );
 }
 

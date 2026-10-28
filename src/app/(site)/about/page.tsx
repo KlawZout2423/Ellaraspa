@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { HandHeart, Leaf, ShieldCheck } from "lucide-react";
 import { getSettings } from "@/lib/data";
 
@@ -49,15 +49,15 @@ export default function AboutPage() {
         <div className="reveal">
           <p className="eyebrow">Our story</p>
           <h2 className="mt-3 font-display text-4xl text-forest-900">Why Elara exists</h2>
-          <Suspense fallback={<p className="mt-5 h-24 animate-pulse rounded bg-cream-100" />}>
+          <Reveal fallback={<p className="mt-5 h-24 skeleton rounded" />}>
             <Story />
-          </Suspense>
+          </Reveal>
           <Link href="/book" className="btn-primary mt-8">
             Book your first visit
           </Link>
         </div>
         <div className="reveal relative mx-auto w-full max-w-md">
-          <div aria-hidden="true" className="arch absolute -inset-3 -translate-x-4 translate-y-4 border border-gold-500/50" />
+          <div aria-hidden="true" className="arch absolute -inset-2 -translate-x-1 translate-y-3 border border-gold-500/50 sm:-inset-3 sm:-translate-x-4 sm:translate-y-4" />
           <div className="arch relative aspect-[4/5] overflow-hidden">
             <Image src="/images/swedish.jpg" alt="A therapist giving a relaxing back massage" fill sizes="(min-width: 768px) 28rem, 90vw" className="object-cover" />
           </div>

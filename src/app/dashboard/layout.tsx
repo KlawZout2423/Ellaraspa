@@ -14,7 +14,9 @@ export const metadata: Metadata = {
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="bg-forest-950 text-cream-100 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
+      <aside
+        style={{ viewTransitionName: "dash-sidebar" }}
+        className="bg-forest-950 text-cream-100 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
         <div className="flex items-center justify-between px-5 pt-5 pb-3 lg:pb-6">
           <Link href="/dashboard">
             <Logo light />

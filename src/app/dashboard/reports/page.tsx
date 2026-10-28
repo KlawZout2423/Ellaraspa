@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Reveal, Swap } from "@/components/motion";
 import { PageHeader, PanelSkeleton } from "@/components/ui";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
@@ -18,9 +18,9 @@ export default function ReportsPage({ searchParams }: PageProps<"/dashboard/repo
     <>
       <PageHeader title="Reports" description="How the spa is doing, based on appointments." />
       <div className="p-5 sm:p-8">
-        <Suspense fallback={<PanelSkeleton className="h-[32rem]" />}>
+        <Reveal fallback={<PanelSkeleton className="h-[32rem]" />}>
           <Report searchParams={searchParams} />
-        </Suspense>
+        </Reveal>
       </div>
     </>
   );
@@ -104,6 +104,8 @@ async function Report({ searchParams }: Pick<PageProps<"/dashboard/reports">, "s
         </div>
       </div>
 
+      <Swap id={String(days)}>
+      <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Revenue (completed)" value={money(revenue)} note={`${completed.length} treatments completed`} />
         <Stat label="Appointments" value={String(nonCancelled.length)} note={`${pct(online, nonCancelled.length)} booked online`} />
@@ -175,6 +177,8 @@ async function Report({ searchParams }: Pick<PageProps<"/dashboard/reports">, "s
           </table>
         </section>
       </div>
+      </div>
+      </Swap>
     </div>
   );
 }
@@ -193,7 +197,7 @@ function Bar({ value, max }: { value: number; max: number }) {
   return (
     <div className="h-2.5 w-full rounded-full bg-cream-100">
       <div
-        className="h-full rounded-full bg-forest-600 transition-colors group-hover:bg-forest-800"
+        className="draw h-full origin-left rounded-full bg-forest-600 transition-colors group-hover:bg-forest-800"
         style={{ width: `${(value / max) * 100}%` }}
       />
     </div>

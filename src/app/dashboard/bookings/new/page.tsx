@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { BookingFlow } from "@/components/booking-flow";
 import { PageHeader, PanelSkeleton } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
@@ -13,9 +13,9 @@ export default function NewBookingPage({ searchParams }: PageProps<"/dashboard/b
     <>
       <PageHeader title="New booking" description="For walk-ins and phone bookings." />
       <div className="p-5 sm:p-8">
-        <Suspense fallback={<PanelSkeleton className="h-[32rem]" />}>
+        <Reveal fallback={<PanelSkeleton className="h-[32rem]" />}>
           <Flow searchParams={searchParams} />
-        </Suspense>
+        </Reveal>
       </div>
     </>
   );
