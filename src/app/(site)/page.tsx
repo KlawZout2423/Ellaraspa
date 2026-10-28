@@ -37,45 +37,45 @@ export default function HomePage() {
           className="ambient-glow absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(74,122,91,0.5),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(201,169,110,0.22),transparent_50%)]"
         />
         <LeafMark className="float-gentle pointer-events-none absolute -bottom-28 -right-20 h-[30rem] w-[30rem] text-gold-400/5" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-20 md:grid-cols-[1.1fr_1fr] md:pt-20 md:pb-28">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-10 pb-16 md:grid-cols-[1.1fr_1fr] md:pt-20 md:pb-28">
           <div>
             <p className="eyebrow rise-in text-gold-300">Day spa &amp; wellness</p>
-            <h1 className="rise-in mt-5 font-display text-5xl leading-[1.02] [animation-delay:120ms] sm:text-7xl">
+            <h1 className="rise-in mt-4 font-display text-4xl leading-[1.08] [animation-delay:120ms] sm:text-6xl lg:text-7xl">
               Unhurried care for <em className="text-gold-300">body</em> and mind.
             </h1>
-            <p className="rise-in mt-6 max-w-md text-lg text-cream-200/85 [animation-delay:240ms]">
+            <p className="rise-in mt-4 max-w-md text-base text-cream-200/85 [animation-delay:240ms] sm:text-lg">
               Massages, facials and body rituals in a calm, private setting. Choose a treatment, pick a
               time, and let us take care of the rest.
             </p>
-            <div className="rise-in mt-10 flex flex-wrap gap-3 [animation-delay:360ms]">
-              <Link href="/book" className="btn-gold">
+            <div className="rise-in mt-8 flex flex-col gap-3 [animation-delay:360ms] sm:flex-row sm:flex-wrap">
+              <Link href="/book" className="btn-gold w-full text-center sm:w-auto">
                 Book an appointment
               </Link>
               <Link
                 href="#treatments"
-                className="btn border border-cream-50/30 text-cream-50 hover:bg-white/10"
+                className="btn border border-cream-50/30 text-center text-cream-50 hover:bg-white/10"
               >
                 Explore treatments
               </Link>
             </div>
-            <dl className="rise-in mt-12 flex gap-10 border-t border-white/10 pt-6 text-sm [animation-delay:480ms]">
+            <dl className="rise-in mt-10 grid grid-cols-3 gap-2 border-t border-white/10 pt-5 text-center text-sm [animation-delay:480ms] sm:flex sm:gap-10 sm:text-left">
               <div>
-                <dt className="text-cream-300/70">Sessions</dt>
-                <dd className="mt-1 font-display text-2xl text-gold-300">60 min</dd>
+                <dt className="text-xs text-cream-300/70 sm:text-sm">Sessions</dt>
+                <dd className="mt-1 font-display text-xl text-gold-300 sm:text-2xl">60 min</dd>
               </div>
               <div>
-                <dt className="text-cream-300/70">Open</dt>
-                <dd className="mt-1 font-display text-2xl text-gold-300">Every day</dd>
+                <dt className="text-xs text-cream-300/70 sm:text-sm">Open</dt>
+                <dd className="mt-1 font-display text-xl text-gold-300 sm:text-2xl">Every day</dd>
               </div>
               <div>
-                <dt className="text-cream-300/70">Booking</dt>
-                <dd className="mt-1 font-display text-2xl text-gold-300">Online</dd>
+                <dt className="text-xs text-cream-300/70 sm:text-sm">Booking</dt>
+                <dd className="mt-1 font-display text-xl text-gold-300 sm:text-2xl">Online</dd>
               </div>
             </dl>
           </div>
 
           <div className="relative mx-auto w-full max-w-md">
-            <div aria-hidden="true" className="arch absolute -inset-3 translate-x-4 translate-y-4 border border-gold-500/50" />
+            <div aria-hidden="true" className="arch absolute -inset-2.5 translate-x-2 translate-y-2 border border-gold-500/50 sm:-inset-3 sm:translate-x-4 sm:translate-y-4" />
             <div className="arch relative aspect-[4/5] overflow-hidden bg-forest-800">
               <Image
                 src="/images/hero.jpg"
@@ -101,10 +101,10 @@ export default function HomePage() {
       </section>
 
       {/* Highlights strip */}
-      <div className="border-y border-gold-300/40 bg-cream-100">
-        <ul className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-5 py-5 font-display text-lg text-forest-800 sm:text-xl">
+      <div className="border-y border-gold-300/40 bg-cream-100 py-3.5 sm:py-5">
+        <ul className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-5 font-display text-base text-forest-800 sm:gap-x-6 sm:text-xl">
           {HIGHLIGHTS.map((h, i) => (
-            <li key={h} className="flex items-center gap-6">
+            <li key={h} className="flex items-center gap-5 sm:gap-6">
               {i > 0 && <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-gold-500" />}
               {h}
             </li>
@@ -113,19 +113,19 @@ export default function HomePage() {
       </div>
 
       {/* Intro */}
-      <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-24 md:grid-cols-2">
-        <div data-from="left" className="reveal relative h-[26rem] sm:h-[30rem]">
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:gap-14 sm:py-24 md:grid-cols-2">
+        <div data-from="left" className="reveal relative h-[22rem] sm:h-[30rem]">
           <div className="absolute top-0 left-0 h-[78%] w-[62%] overflow-hidden rounded-2xl">
             <Image src="/images/candles.jpg" alt="Candles and reed diffuser" fill sizes="(min-width: 768px) 22rem, 60vw" className="object-cover" />
           </div>
-          <div className="absolute right-0 bottom-0 h-[62%] w-[52%] overflow-hidden rounded-2xl border-8 border-cream-50 shadow-xl shadow-forest-900/10">
+          <div className="absolute right-0 bottom-0 h-[62%] w-[52%] overflow-hidden rounded-2xl border-4 border-cream-50 shadow-xl shadow-forest-900/10 sm:border-8">
             <Image src="/images/products.jpg" alt="Natural oils and skincare products" fill sizes="(min-width: 768px) 18rem, 50vw" className="object-cover" />
           </div>
-          <LeafMark className="absolute right-8 top-6 h-16 w-16 text-gold-400/60" />
+          <LeafMark className="absolute right-6 top-4 h-12 w-12 text-gold-400/60 sm:right-8 sm:top-6 sm:h-16 sm:w-16" />
         </div>
         <div data-from="right" className="reveal" style={{ "--i": 1 } as React.CSSProperties}>
           <p className="eyebrow">Welcome to Elara</p>
-          <h2 className="mt-3 font-display text-4xl leading-tight text-forest-900 sm:text-5xl">
+          <h2 className="mt-3 font-display text-3xl leading-tight text-forest-900 sm:text-5xl">
             A quiet place to <em className="text-gold-600">slow down</em>
           </h2>
           <p className="mt-5 text-stone-600">
@@ -153,16 +153,16 @@ export default function HomePage() {
       </section>
 
       {/* Treatments */}
-      <section id="treatments" className="scroll-mt-20 bg-cream-100/60 py-24">
+      <section id="treatments" className="scroll-mt-20 bg-cream-100/60 py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-5">
-          <div className="reveal flex flex-wrap items-end justify-between gap-6">
+          <div className="reveal flex flex-wrap items-end justify-between gap-4 sm:gap-6">
             <div className="max-w-xl">
               <p className="eyebrow">Treatments</p>
-              <h2 className="mt-3 font-display text-4xl text-forest-900 sm:text-5xl">
+              <h2 className="mt-2 font-display text-3xl text-forest-900 sm:text-5xl">
                 Choose your ritual
               </h2>
             </div>
-            <Link href="/book" className="btn-outline">
+            <Link href="/book" className="btn-outline hidden sm:inline-flex">
               See available times
             </Link>
           </div>
@@ -176,34 +176,34 @@ export default function HomePage() {
       <section className="relative isolate overflow-hidden">
         <Image src="/images/ambience.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover" />
         <div className="absolute inset-0 -z-10 bg-forest-950/65" />
-        <div data-from="scale" className="reveal mx-auto max-w-3xl px-5 py-28 text-center text-cream-50 sm:py-36">
-          <LeafMark className="mx-auto h-10 w-10 text-gold-300" />
-          <p className="mt-6 font-display text-4xl leading-tight italic sm:text-5xl">
+        <div data-from="scale" className="reveal mx-auto max-w-3xl px-5 py-20 text-center text-cream-50 sm:py-36">
+          <LeafMark className="mx-auto h-8 w-8 text-gold-300 sm:h-10 sm:w-10" />
+          <p className="mt-5 font-display text-2xl leading-relaxed italic sm:mt-6 sm:text-4xl sm:leading-tight md:text-5xl">
             &ldquo;Leave the noise at the door. In here, the only thing on the schedule is you.&rdquo;
           </p>
-          <Link href="/book" className="btn-gold mt-10">
+          <Link href="/book" className="btn-gold mt-8 inline-flex sm:mt-10">
             Reserve your hour
           </Link>
         </div>
       </section>
 
       {/* How it works */}
-      <section className="mx-auto max-w-6xl px-5 py-24">
+      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
         <div className="reveal mx-auto max-w-xl text-center">
           <p className="eyebrow">Your visit</p>
-          <h2 className="mt-3 font-display text-4xl text-forest-900 sm:text-5xl">Simple from start to finish</h2>
+          <h2 className="mt-2 font-display text-3xl text-forest-900 sm:text-5xl">Simple from start to finish</h2>
         </div>
-        <ol className="mt-14 grid gap-6 md:grid-cols-3">
+        <ol className="mt-10 grid gap-5 sm:mt-14 sm:gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <li
               key={s.n}
-              className="reveal card card-hover-lift border-t-2 border-t-gold-400 p-8"
+              className="reveal card card-hover-lift border-t-2 border-t-gold-400 p-6 sm:p-8"
               style={{ "--i": i } as React.CSSProperties}
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest-800 font-display text-xl text-gold-300 transition-transform duration-300 group-hover:scale-110">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-forest-800 font-display text-lg text-gold-300 transition-transform duration-300 group-hover:scale-110 sm:h-12 sm:w-12 sm:text-xl">
                 {s.n}
               </span>
-              <h3 className="mt-5 font-display text-2xl text-forest-900">{s.title}</h3>
+              <h3 className="mt-4 font-display text-xl text-forest-900 sm:mt-5 sm:text-2xl">{s.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-stone-600">{s.text}</p>
             </li>
           ))}
@@ -211,22 +211,22 @@ export default function HomePage() {
       </section>
 
       {/* Visit */}
-      <section id="visit" className="scroll-mt-20 px-5 pb-24">
+      <section id="visit" className="scroll-mt-20 px-5 pb-20 sm:pb-24">
         <div className="reveal relative mx-auto grid max-w-6xl overflow-hidden rounded-3xl bg-forest-900 text-cream-50 md:grid-cols-[1.2fr_1fr]">
-          <div className="p-10 sm:p-14">
+          <div className="p-6 sm:p-10 md:p-14">
             <p className="eyebrow text-gold-300">Plan your visit</p>
-            <h2 className="mt-3 font-display text-4xl sm:text-5xl">We&apos;re ready when you are</h2>
-            <p className="mt-4 max-w-md text-cream-200/80">
+            <h2 className="mt-2 font-display text-3xl sm:mt-3 sm:text-5xl">We&apos;re ready when you are</h2>
+            <p className="mt-3 max-w-md text-sm text-cream-200/80 sm:mt-4 sm:text-base">
               Need to change or cancel? Just call us with your booking reference and we&apos;ll sort it out.
             </p>
             <Reveal fallback={<div className="mt-8 h-24" />}>
               <VisitDetails />
             </Reveal>
-            <Link href="/book" className="btn-gold mt-10">
+            <Link href="/book" className="btn-gold mt-8 w-full text-center sm:mt-10 sm:w-auto">
               Book an appointment
             </Link>
           </div>
-          <div className="relative min-h-64">
+          <div className="relative min-h-56 sm:min-h-64">
             <Image src="/images/default.jpg" alt="Folded towels, a candle and fresh tulips" fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
             <div className="absolute inset-0 bg-gradient-to-r from-forest-900 via-forest-900/20 to-transparent md:via-transparent" />
           </div>

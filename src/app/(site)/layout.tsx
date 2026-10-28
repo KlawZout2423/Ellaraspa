@@ -22,8 +22,8 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </div>
       </SiteHeader>
-      <main className="flex-1 pb-20 md:pb-0">{children}</main>
-      <footer className="bg-forest-950 pb-20 text-cream-200 md:pb-0">
+      <main className="flex-1 pb-16 md:pb-0">{children}</main>
+      <footer className="bg-forest-950 pb-28 text-cream-200 md:pb-0">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Logo light />

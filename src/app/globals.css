@@ -31,8 +31,8 @@
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.25rem;
 
-  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dm-serif), Georgia, serif;
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -50,10 +50,11 @@ body {
   color: var(--color-forest-950);
 }
 
-/* Cormorant is thin at its regular weight; medium reads far more clearly. */
+/* DM Serif Display has only a regular weight: never let the browser fake a bolder one. */
 .font-display {
-  font-weight: 500;
-  letter-spacing: -0.005em;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-synthesis: none;
 }
 
 ::selection {

@@ -15,7 +15,7 @@ export function ContactFab({ phone, whatsapp }: { phone: string; whatsapp: strin
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with us on WhatsApp"
-          className="beacon-pulse group flex h-14 items-center gap-2 rounded-full bg-[#1f8f4e] px-4 text-white shadow-lg shadow-black/20 transition hover:scale-105 active:scale-95"
+          className="beacon-pulse group flex h-12 w-12 items-center justify-center rounded-full bg-[#1f8f4e] text-white shadow-lg shadow-black/20 transition hover:scale-105 active:scale-95 sm:h-14 sm:w-auto sm:gap-2 sm:px-4"
         >
           <MessageCircle className="h-6 w-6 transition-transform duration-300 group-hover:rotate-12" aria-hidden="true" />
           <span className="hidden text-sm font-medium sm:inline">WhatsApp</span>

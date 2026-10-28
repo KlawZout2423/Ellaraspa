@@ -1,17 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Jost } from "next/font/google";
+import { DM_Serif_Display, Manrope } from "next/font/google";
 import { MOTION_SCRIPT, ScrollReveal } from "@/components/scroll-reveal";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
+// Headings: DM Serif Display ships a single weight (400) plus italic.
+const dmSerif = DM_Serif_Display({
+  variable: "--font-dm-serif",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "400",
   style: ["normal", "italic"],
 });
 
-const jost = Jost({
-  variable: "--font-jost",
+// Everything people read or act on: navigation, descriptions, prices, forms, buttons.
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
 });
 
@@ -28,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${jost.variable} h-full antialiased`}
+      className={`${dmSerif.variable} ${manrope.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

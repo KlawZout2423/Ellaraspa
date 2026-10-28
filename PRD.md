@@ -112,7 +112,7 @@ receptionist calling the API directly must get the same refusal as in the UI.
   - confirmed bookings 15+ minutes past start and not checked in (late);
   - bookings still "checked in" or "in progress" more than 30 minutes after their end time;
   - new online bookings not yet acknowledged;
-  - customer-requested cancellations or changes (if submitted online — see 4.4);
+  - open guest requests to cancel or change a booking (R-A9);
   - failed notifications.
 
 ### 4.4 Notifications
@@ -189,10 +189,16 @@ receptionist calling the API directly must get the same refusal as in the UI.
 
 ### Capacity model
 
-Availability is per therapist: a slot is open if at least one therapist who is on duty is free.
-The number of treatment rooms remains as an upper limit on simultaneous appointments (a spa
-with 3 rooms cannot run 4 treatments at once even with 4 therapists). Booking one therapist
-never blocks the whole spa.
+Elara has **one treatment room with two beds**, so at most **two customers can be treated at
+the same time**.
+
+A slot is open when both of these are true:
+
+1. a therapist who is on duty is free for the whole appointment, and
+2. a bed is free (fewer than 2 appointments already overlap that time).
+
+Booking one appointment never blocks the whole spa: the second bed stays bookable with another
+therapist. The number of beds is a setting (default 2), so it can grow if the spa adds a room.
 
 Service duration is stored per service (default 60 minutes) and used in the overlap rule, so
 longer treatments can be introduced later. In this release all services are 60 minutes.
@@ -231,7 +237,8 @@ In: secure login and role-based access with grantable permissions; Today dashboa
 appointment calendar/list (day/week/month); create, edit, reschedule, cancel and update
 appointments; customer records and search; therapists with working hours and time off;
 therapist assignment and per-therapist availability; check-in, completion and no-show
-tracking; email confirmations and reminders with recorded outcomes; operational summaries;
+tracking; guest cancel/change requests; email confirmations and reminders with recorded
+outcomes; operational summaries;
 audit log; server-side permission enforcement.
 
 Later: SMS and WhatsApp channels, customer record merging, therapist logins and personal
@@ -256,7 +263,7 @@ otherwise.
 | --- | --- |
 | Do therapists log in? | No. Therapists are a separate list managed by the owner; a later release can link them to logins. |
 | Do online guests choose a therapist? | No. The system assigns an available therapist; staff can change it. "Any therapist" stays the online default. |
-| What are rooms for now? | A cap on simultaneous appointments (existing "rooms" setting). |
+| How many customers at once? | Two: one room with two beds. The existing "rooms" setting becomes "treatment beds", set to 2. |
 | How are guests matched to customers? | By normalised phone number (Nigerian formats `0…` and `+234…` treated as the same). |
 | How is a "new" online booking cleared? | Opening it or pressing Acknowledge. |
 | What can receptionists see in reports? | Counts and activity, no money. |
