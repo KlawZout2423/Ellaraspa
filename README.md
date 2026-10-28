@@ -11,13 +11,13 @@ dashboard for reception and the owner.
 | --- | --- |
 | Guests | Browse treatments, pick a date and a genuinely free one-hour slot, book with name + phone (email optional), get a confirmation page with a reference |
 | Receptionist | Day schedule, search bookings, create walk-in/phone bookings, reschedule, cancel, mark completed / no-show, edit customer details |
-| Owner | Everything above, plus services & prices, staff accounts, opening hours, number of rooms, reports |
+| Owner | Everything above, plus services & prices, staff accounts, opening hours, guests at a time, reports |
 
 ### Booking rules
 
 - Every appointment is 60 minutes, starting on the hour, within opening hours (default 9 am – 10 pm, so the last start is 9 pm).
-- Each hour can hold as many bookings as there are **treatment rooms** (Settings → default 3).
-- Double-booking is prevented **in the database**: `assign_room()` locks the hour, checks capacity and gives the booking a room. A unique index on `(start_at, room)` backs it up. If two people grab the last slot at once, one succeeds and the other is asked to pick another time.
+- Elara has **one treatment room with two beds**, so each hour can hold at most **2** bookings (Settings → *Guests at the same time*).
+- Double-booking is prevented **in the database**: `assign_room()` locks the hour, checks capacity and gives the booking a bed (stored in the `room` column). A unique index on `(start_at, room)` backs it up. If two people grab the last slot at once, one succeeds and the other is asked to pick another time.
 - A phone number can hold at most 3 upcoming online bookings (simple spam guard; staff are exempt).
 - Cancelled bookings free the slot and can't be reopened.
 - Payment is taken at the spa (no online payments in v1).
@@ -25,7 +25,7 @@ dashboard for reception and the owner.
 ## Setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Create the database:** open *SQL Editor* and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, then `0002_feedback_contact.sql`).
+2. **Create the database:** open *SQL Editor* and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, `0002_feedback_contact.sql`, then `0003_ghana_single_room.sql`).
 3. **Turn off public sign-ups:** *Authentication → Sign In / Providers → Email* → disable "Allow new users to sign up". Staff accounts are created by the owner from the dashboard.
 4. **Environment:** copy `.env.example` to `.env.local` and fill in the keys from *Project Settings → API*.
 5. **Install & create the owner account:**
@@ -34,7 +34,7 @@ dashboard for reception and the owner.
    npm run create-owner -- owner@example.com "a-strong-password" "Owner Name"
    ```
 6. **Run it:** `npm run dev` → <http://localhost:3000> (site) and <http://localhost:3000/login> (staff).
-7. As the owner, open **Settings** and fill in phone, address and the number of rooms.
+7. As the owner, open **Settings** and fill in phone, address and opening hours.
 
 ### Confirmation emails (optional)
 
@@ -56,4 +56,4 @@ src/app/login/         staff sign-in
 src/app/dashboard/     schedule, bookings, reports, services, staff, settings
 ```
 
-Defaults that are easy to change: timezone `Africa/Lagos` and currency `NGN` live in the `spa_settings` table.
+Defaults that are easy to change: timezone `Africa/Accra` and currency `GHS` (Ghana cedis) live in the `spa_settings` table.

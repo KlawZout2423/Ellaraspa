@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { formatMoney, friendlyError, STATUS_LABEL, STATUS_STYLE } from "../src/lib/format.ts";
+
+test("Currency Formatting - Ghanaian Cedi (GHS)", () => {
+  assert.strictEqual(formatMoney(500, "GHS"), "GH₵500");
+  assert.strictEqual(formatMoney(750, "GHS"), "GH₵750");
+  assert.strictEqual(formatMoney(0, "GHS"), "GH₵0");
+  assert.strictEqual(formatMoney(1250, "GHS"), "GH₵1,250");
+});
+
+test("Currency Formatting - Fallbacks (NGN and USD)", () => {
+  const ngn = formatMoney(25000, "NGN");
+  assert.ok(ngn.includes("25,000"), `Expected 25,000 in NGN formatting, got ${ngn}`);
+  const usd = formatMoney(100, "USD");
+  assert.strictEqual(usd, "$100");
+});
+
+test("Error Code Mapper - Database friendlyError", () => {
+  assert.strictEqual(
+    friendlyError({ message: "SLOT_FULL" }),
+    "Sorry, that time has just been booked. Please choose another time."
+  );
+  assert.strictEqual(
+    friendlyError({ message: "error: SLOT_IN_PAST occurred" }),
+    "That time has already passed. Please choose a later time."
+  );
+  assert.strictEqual(
+    friendlyError({ message: "TRIGGER: TOO_MANY_BOOKINGS" }),
+    "This phone number already has several upcoming bookings. Please call us to book more."
+  );
+  assert.strictEqual(
+    friendlyError({ message: "LAST_OWNER" }),
+    "The spa needs at least one active owner."
+  );
+  assert.strictEqual(
+    friendlyError({ message: "BOOKING_NOT_FOUND" }),
+    "Booking not found."
+  );
+  assert.strictEqual(
+    friendlyError({ message: "FEEDBACK_EXISTS" }),
+    "Thank you, we already have your feedback for this visit."
+  );
+  assert.strictEqual(
+    friendlyError(null),
+    "Something went wrong. Please try again."
+  );
+});
+
+test("Status Label and Styles Consistency", () => {
+  const statuses = ["confirmed", "arrived", "completed", "cancelled", "no_show"];
+  for (const status of statuses) {
+    assert.ok(STATUS_LABEL[status], `Missing label for status: ${status}`);
+    assert.ok(STATUS_STYLE[status], `Missing style for status: ${status}`);
+  }
+  assert.strictEqual(STATUS_LABEL.confirmed, "Confirmed");
+  assert.strictEqual(STATUS_LABEL.arrived, "Arrived");
+  assert.strictEqual(STATUS_LABEL.completed, "Completed");
+  assert.strictEqual(STATUS_LABEL.cancelled, "Cancelled");
+  assert.strictEqual(STATUS_LABEL.no_show, "No-show");
+});

@@ -114,27 +114,39 @@ async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings
             </thead>
             <tbody className="divide-y divide-cream-200">
               {bookings.map((b) => (
-                <tr key={b.id} className="hover:bg-cream-50">
-                  <td className="px-4 py-3 whitespace-nowrap">
+                <tr key={b.id} className="transition-colors hover:bg-cream-50/70">
+                  <td className="px-4 py-3.5 whitespace-nowrap">
                     <Link href={`/dashboard/bookings/${b.id}`} className="font-medium text-forest-900 hover:text-gold-600">
                       {formatDate(b.start_at, tz, "short")}
                     </Link>
                     <span className="block text-xs text-stone-500">{formatTime(b.start_at, tz)}</span>
                   </td>
-                  <td className="px-4 py-3">
-                    <Link href={`/dashboard/bookings/${b.id}`} className="text-forest-900 hover:text-gold-600">
-                      {b.customer_name}
-                    </Link>
-                    <span className="block text-xs text-stone-500">{b.customer_phone}</span>
+                  <td className="px-4 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest-100 font-display text-xs font-semibold text-forest-800">
+                        {b.customer_name.trim()[0]?.toUpperCase() || "G"}
+                      </span>
+                      <div className="min-w-0">
+                        <Link href={`/dashboard/bookings/${b.id}`} className="font-medium text-forest-950 hover:text-gold-600">
+                          {b.customer_name}
+                        </Link>
+                        <span className="block text-xs text-stone-500">{b.customer_phone}</span>
+                      </div>
+                    </div>
                   </td>
-                  <td className="px-4 py-3">
-                    {b.service_name}
-                    <span className="block font-mono text-xs text-stone-400">{b.reference}</span>
+                  <td className="px-4 py-3.5">
+                    <span className="font-medium text-forest-900">{b.service_name}</span>
+                    <span className="mt-0.5 flex items-center gap-2 text-xs text-stone-500">
+                      <span className="font-mono text-[11px] text-stone-400">{b.reference}</span>
+                      <span>· {settings.capacity === 1 ? "Private Room" : `Room ${b.room}`}</span>
+                    </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3.5">
                     <StatusBadge status={b.status} />
                   </td>
-                  <td className="px-4 py-3 text-right">{formatMoney(Number(b.price), settings.currency)}</td>
+                  <td className="px-4 py-3.5 text-right font-medium text-forest-900">
+                    {formatMoney(Number(b.price), settings.currency)}
+                  </td>
                 </tr>
               ))}
             </tbody>

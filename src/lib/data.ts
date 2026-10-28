@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS: Settings = {
   address: "Airport Residential Area, Accra, Ghana",
   open_hour: 9,
   close_hour: 22,
-  capacity: 3,
+  capacity: 1,
   max_days_ahead: 60,
   timezone: "Africa/Accra",
   currency: "GHS",

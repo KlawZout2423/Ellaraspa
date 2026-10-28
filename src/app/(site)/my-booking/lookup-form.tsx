@@ -37,7 +37,7 @@ export function LookupForm() {
             type="tel"
             required
             autoComplete="tel"
-            placeholder="080 1234 5678"
+            placeholder="024 123 4567"
             className="field py-3.5 pl-11 text-base"
           />
         </div>

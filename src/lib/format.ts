@@ -11,6 +11,7 @@ export function formatMoney(amount: number, currency: string): string {
 
 export const STATUS_LABEL: Record<BookingStatus, string> = {
   confirmed: "Confirmed",
+  arrived: "Arrived",
   completed: "Completed",
   cancelled: "Cancelled",
   no_show: "No-show",
@@ -18,6 +19,7 @@ export const STATUS_LABEL: Record<BookingStatus, string> = {
 
 export const STATUS_STYLE: Record<BookingStatus, string> = {
   confirmed: "bg-forest-100 text-forest-800 ring-forest-700/20",
+  arrived: "bg-amber-100 text-amber-900 ring-amber-600/30 font-medium",
   completed: "bg-gold-100 text-gold-800 ring-gold-600/30",
   cancelled: "bg-stone-100 text-stone-500 ring-stone-400/30 line-through",
   no_show: "bg-red-50 text-red-700 ring-red-600/20",

@@ -36,7 +36,8 @@ type PublicBooking = {
 };
 
 const HEADLINE: Record<BookingStatus, (first: string) => [string, string]> = {
-  confirmed: (n) => [`You're booked, ${n}`, "We look forward to welcoming you."],
+  confirmed: (n) => [`You're booked, ${n}`, "Your reservation is confirmed. We look forward to welcoming you."],
+  arrived: (n) => [`Welcome to Elara, ${n}`, "You are checked in at reception. Please relax while we prepare your session."],
   completed: (n) => [`Thank you for visiting, ${n}`, "We hope you left feeling restored."],
   no_show: () => ["We missed you", "Your appointment time has passed. We'd love to see you another day."],
   cancelled: () => ["This booking was cancelled", "The time has been released. You're welcome to book again."],
@@ -66,7 +67,7 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
       <div className="rise-in card overflow-hidden">
         <div className="relative isolate bg-forest-900 px-8 py-10 text-center text-cream-50">
           <Image src={serviceImage(booking.service_name)} alt="" fill sizes="42rem" className="-z-10 object-cover opacity-25" />
-          {booking.status === "confirmed" && (
+          {(booking.status === "confirmed" || booking.status === "arrived") && (
             <span className="pop ring relative mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gold-500 text-gold-300 [animation-delay:250ms]">
               <Check className="h-8 w-8 text-forest-950" strokeWidth={3} aria-hidden="true" />
             </span>
@@ -85,7 +86,7 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
           <Item label="Price" value={`${formatMoney(Number(booking.price), settings.currency)} · pay at the spa`} />
         </dl>
 
-        {booking.status === "confirmed" && (
+        {(booking.status === "confirmed" || booking.status === "arrived") && (
           <div className="grid gap-3 border-t border-cream-200 p-6 sm:grid-cols-2">
             <a href={calendarHref} target="_blank" rel="noopener noreferrer" className="btn-outline">
               <CalendarPlus className="h-4 w-4" aria-hidden="true" />
@@ -146,13 +147,19 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
 }
 
 function Timeline({ status }: { status: BookingStatus }) {
-  const steps = ["Booked", "Visit day", status === "no_show" ? "Missed" : "Completed"];
-  const reached = status === "confirmed" ? 1 : 3;
+  const steps = [
+    "Booking received",
+    "Appointment confirmed",
+    status === "no_show" ? "Missed" : status === "arrived" ? "Customer arrived" : "Visit & Session",
+  ];
+  // 1. Booking received & 2. Appointment confirmed are both reached when status is confirmed
+  const reached = status === "confirmed" ? 2 : 3;
   return (
     <ol className="flex items-start justify-between gap-2 border-b border-cream-200 px-6 py-6 sm:px-10">
       {steps.map((label, i) => {
         const done = i < reached;
         const missed = status === "no_show" && i === 2;
+        const isCurrentArrival = status === "arrived" && i === 2;
         return (
           <li key={label} className="relative flex flex-1 flex-col items-center text-center">
             {i > 0 && (
@@ -170,14 +177,26 @@ function Timeline({ status }: { status: BookingStatus }) {
               className={`relative flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${done ? "pop " : ""}${
                 missed
                   ? "bg-stone-200 text-stone-600"
-                  : done
-                    ? "bg-forest-700 text-cream-50"
-                    : "border-2 border-cream-300 bg-white text-stone-400"
+                  : isCurrentArrival
+                    ? "bg-amber-500 text-amber-950 font-bold ring-4 ring-amber-200"
+                    : done
+                      ? "bg-forest-700 text-cream-50"
+                      : "border-2 border-cream-300 bg-white text-stone-400"
               }`}
             >
               {done && !missed ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" /> : i + 1}
             </span>
-            <span className={`mt-2 text-sm ${done ? "font-medium text-forest-900" : "text-stone-500"}`}>{label}</span>
+            <span
+              className={`mt-2 text-xs sm:text-sm ${
+                isCurrentArrival
+                  ? "font-semibold text-amber-800"
+                  : done
+                    ? "font-medium text-forest-900"
+                    : "text-stone-500"
+              }`}
+            >
+              {label}
+            </span>
           </li>
         );
       })}

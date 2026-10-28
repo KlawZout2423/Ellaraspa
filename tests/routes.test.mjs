@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const REQUIRED_ROUTES = [
+  // Public site
+  "src/app/(site)/page.tsx",
+  "src/app/(site)/about/page.tsx",
+  "src/app/(site)/location/page.tsx",
+  "src/app/(site)/book/page.tsx",
+  "src/app/(site)/book/[reference]/page.tsx",
+  "src/app/(site)/my-booking/page.tsx",
+
+  // Staff authentication
+  "src/app/login/page.tsx",
+
+  // Staff / Owner dashboard
+  "src/app/dashboard/page.tsx",
+  "src/app/dashboard/layout.tsx",
+  "src/app/dashboard/bookings/page.tsx",
+  "src/app/dashboard/bookings/[id]/page.tsx",
+  "src/app/dashboard/bookings/new/page.tsx",
+  "src/app/dashboard/feedback/page.tsx",
+  "src/app/dashboard/reports/page.tsx",
+  "src/app/dashboard/services/page.tsx",
+  "src/app/dashboard/settings/page.tsx",
+  "src/app/dashboard/staff/page.tsx",
+];
+
+test("Route Files Verification - All Required Page Endpoints Exist", () => {
+  for (const route of REQUIRED_ROUTES) {
+    const fullPath = path.resolve(process.cwd(), route);
+    assert.ok(fs.existsSync(fullPath), `Route file missing: ${route}`);
+  }
+});
+
+test("Guest Journey Flow Integrity - Links and Parameters", () => {
+  // 1. Home page must link to treatments anchor and booking
+  const homeContent = fs.readFileSync(path.resolve(process.cwd(), "src/app/(site)/page.tsx"), "utf8");
+  assert.ok(homeContent.includes('href="/book"'), "Home page must have /book CTA");
+  assert.ok(homeContent.includes('href={`/book?service=${s.id}`}'), "Treatment cards must link with service query param");
+  assert.ok(homeContent.includes('id="treatments"'), "Treatments section must have id anchor");
+
+  // 2. Navigation must include all main pages
+  const navContent = fs.readFileSync(path.resolve(process.cwd(), "src/components/site-nav.tsx"), "utf8");
+  assert.ok(navContent.includes('href: "/#treatments"'));
+  assert.ok(navContent.includes('href: "/about"'));
+  assert.ok(navContent.includes('href: "/location"'));
+  assert.ok(navContent.includes('href: "/my-booking"'));
+
+  // 3. Lookup action redirects to booking reference
+  const lookupAction = fs.readFileSync(path.resolve(process.cwd(), "src/app/(site)/my-booking/actions.ts"), "utf8");
+  assert.ok(lookupAction.includes("redirect(`/book/${data}`)"), "Lookup must redirect to /book/[reference]");
+});
+
+test("Staff & Admin Navigation Flow Integrity", () => {
+  const dashNav = fs.readFileSync(path.resolve(process.cwd(), "src/app/dashboard/nav.tsx"), "utf8");
+
+  // Daily operations
+  assert.ok(dashNav.includes('href: "/dashboard"'));
+  assert.ok(dashNav.includes('href: "/dashboard/bookings"'));
+  assert.ok(dashNav.includes('href: "/dashboard/bookings/new"'));
+
+  // Feedback
+  assert.ok(dashNav.includes('href: "/dashboard/feedback"'));
+
+  // Owner sections
+  assert.ok(dashNav.includes('href: "/dashboard/reports"'));
+  assert.ok(dashNav.includes('href: "/dashboard/services"'));
+  assert.ok(dashNav.includes('href: "/dashboard/staff"'));
+  assert.ok(dashNav.includes('href: "/dashboard/settings"'));
+});
+
+test("Proxy Middleware Route Protection", () => {
+  const proxyContent = fs.readFileSync(path.resolve(process.cwd(), "src/proxy.ts"), "utf8");
+  assert.ok(proxyContent.includes('pathname.startsWith("/dashboard")'), "Proxy must guard /dashboard");
+  assert.ok(proxyContent.includes('new URL("/login", request.url)'), "Proxy must redirect unauthenticated visitors to /login");
+  assert.ok(proxyContent.includes('matcher: ["/dashboard/:path*", "/login"]'), "Proxy must match dashboard and login");
+});
+

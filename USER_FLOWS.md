@@ -21,7 +21,7 @@ is not repeated in each flow.
 3. Scans today's table (time, customer, service, therapist, status).
 4. Opens **Availability** to see which therapists are on and where the gaps are.
 
-**System:** Today shows only today in the spa's timezone (Africa/Lagos). Counts at the top:
+**System:** Today shows only today in the spa's timezone (Africa/Accra). Counts at the top:
 total, checked in, completed, no-shows, still to come.
 
 ---

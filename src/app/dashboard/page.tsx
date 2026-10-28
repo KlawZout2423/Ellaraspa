@@ -4,10 +4,12 @@ import { Reveal, Swap } from "@/components/motion";
 import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
+import { formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, dayRange, formatDate, formatHour, isDateString, localHourOf, nowMs, todayIn, zonedToUtc } from "@/lib/time";
 import type { Booking } from "@/lib/types";
 import { DatePicker } from "./date-picker";
+import { Calendar, Clock, Sparkles, TrendingUp } from "lucide-react";
 
 export const metadata: Metadata = { title: "Schedule" };
 
@@ -55,13 +57,19 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
   );
   const now = nowMs();
 
+  const totalSlots = hours.length * settings.capacity;
+  const bookedCount = active.length;
+  const occupancyPercent = totalSlots > 0 ? Math.round((bookedCount / totalSlots) * 100) : 0;
+  const totalRevenue = active.reduce((sum, b) => sum + Number(b.price || 0), 0);
+  const remainingSlots = Math.max(totalSlots - bookedCount, 0);
+
   return (
     <>
       <PageHeader
         title={date === today ? "Today" : formatDate(date, tz, "short")}
         description={
           <>
-            {formatDate(date, tz)} · {active.length} booking{active.length === 1 ? "" : "s"}
+            {formatDate(date, tz)} · {active.length} appointment{active.length === 1 ? "" : "s"}
             {cancelledCount > 0 && ` · ${cancelledCount} cancelled`}
           </>
         }
@@ -101,7 +109,62 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
       />
 
       <Swap id={date}>
-      <div className="p-5 sm:p-8">
+      <div className="space-y-6 p-5 sm:p-8">
+        {/* Executive Pulse / Day Summary */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="card border-l-4 border-l-forest-800 bg-white p-5">
+            <div className="flex items-center justify-between text-stone-500">
+              <span className="text-[11px] font-semibold tracking-wider text-stone-600 uppercase">Booked Visits</span>
+              <Calendar className="h-4 w-4 text-forest-700" />
+            </div>
+            <p className="mt-2 font-display text-3xl text-forest-950">{bookedCount}</p>
+            <p className="mt-1 text-xs text-stone-500">
+              {remainingSlots} open slot{remainingSlots === 1 ? "" : "s"} today
+            </p>
+          </div>
+
+          <div className="card border-l-4 border-l-gold-500 bg-white p-5">
+            <div className="flex items-center justify-between text-stone-500">
+              <span className="text-[11px] font-semibold tracking-wider text-stone-600 uppercase">Day Occupancy</span>
+              <Clock className="h-4 w-4 text-gold-600" />
+            </div>
+            <p className="mt-2 font-display text-3xl text-forest-950">{occupancyPercent}%</p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-cream-200">
+              <div
+                className="h-full bg-gold-500 transition-all duration-500"
+                style={{ width: `${Math.min(occupancyPercent, 100)}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="card border-l-4 border-l-forest-600 bg-white p-5">
+            <div className="flex items-center justify-between text-stone-500">
+              <span className="text-[11px] font-semibold tracking-wider text-stone-600 uppercase">Projected Revenue</span>
+              <TrendingUp className="h-4 w-4 text-forest-700" />
+            </div>
+            <p className="mt-2 font-display text-3xl text-forest-950">
+              {formatMoney(totalRevenue, settings.currency)}
+            </p>
+            <p className="mt-1 text-xs text-stone-500">
+              {active.filter((b) => b.status === "completed").length} completed · {active.filter((b) => b.status === "arrived").length} in spa
+            </p>
+          </div>
+
+          <div className="card border-l-4 border-l-stone-400 bg-white p-5">
+            <div className="flex items-center justify-between text-stone-500">
+              <span className="text-[11px] font-semibold tracking-wider text-stone-600 uppercase">Treatment Room</span>
+              <Sparkles className="h-4 w-4 text-stone-600" />
+            </div>
+            <p className="mt-2 font-display text-3xl text-forest-950">
+              {settings.capacity === 1 ? "1 Private Room" : `${settings.capacity} Rooms`}
+            </p>
+            <p className="mt-1 text-xs text-stone-500">
+              {settings.capacity === 1 ? "Exclusive 1-on-1 care · 1 guest at a time" : `Up to ${settings.capacity} guests at a time`}
+            </p>
+          </div>
+        </div>
+
+        {/* Schedule Timeline Grid */}
         <div className="card divide-y divide-cream-200 overflow-hidden">
           {hours.map((hour) => {
             const slotStart = zonedToUtc(date, hour, tz);
@@ -113,43 +176,61 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
             return (
               <div
                 key={hour}
-                className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start ${isNow ? "bg-gold-100/50" : past ? "bg-cream-50" : ""}`}
+                className={`flex flex-col gap-3 px-5 py-4 transition-colors sm:flex-row sm:items-start ${
+                  isNow ? "bg-gold-100/40" : past ? "bg-cream-50/60" : "hover:bg-cream-50/30"
+                }`}
               >
                 <div className="w-24 shrink-0 pt-1 text-sm">
                   <span className={past && !isNow ? "text-stone-400" : "font-medium text-forest-900"}>
                     {formatHour(hour)}
                   </span>
-                  {isNow && <span className="ml-2 text-[10px] font-medium text-gold-600 uppercase">Now</span>}
+                  {isNow && <span className="ml-2 rounded bg-gold-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-gold-700 uppercase">Now</span>}
                 </div>
-                <div className="flex flex-1 flex-wrap gap-2">
+                <div className="flex flex-1 flex-wrap gap-2.5">
                   {inSlot.map((b) => (
                     <Link
                       key={b.id}
                       href={`/dashboard/bookings/${b.id}`}
-                      className="min-w-48 flex-1 rounded-lg border border-cream-200 bg-white px-3 py-2 transition hover:border-gold-400 hover:shadow-sm sm:max-w-64"
+                      className="group relative min-w-56 flex-1 rounded-xl border border-cream-300 bg-white p-3.5 shadow-xs transition hover:-translate-y-0.5 hover:border-gold-400 hover:shadow-md sm:max-w-72"
                     >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-medium text-forest-900">{b.customer_name}</span>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-forest-950 group-hover:text-forest-700">
+                            {b.customer_name}
+                          </p>
+                          <p className="truncate text-xs font-medium text-gold-700">
+                            {b.service_name}
+                          </p>
+                        </div>
                         <StatusBadge status={b.status} />
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs text-stone-500">
-                        {b.service_name} · Room {b.room}
-                      </span>
+                      </div>
+                      <div className="mt-2.5 flex items-center justify-between border-t border-cream-100 pt-2 text-[11px] text-stone-500">
+                        <span className="inline-flex items-center gap-1 font-medium text-forest-800">
+                          <span className="h-1.5 w-1.5 rounded-full bg-forest-600" />
+                          {settings.capacity === 1 ? "Private Room" : `Room ${b.room}`}
+                        </span>
+                        <span className="font-medium text-forest-900">{formatMoney(Number(b.price), settings.currency)}</span>
+                      </div>
                     </Link>
                   ))}
                   {free > 0 &&
                     (past ? (
-                      inSlot.length === 0 && <span className="pt-1 text-xs text-stone-400">—</span>
+                      inSlot.length === 0 && <span className="pt-2 text-xs text-stone-400">—</span>
                     ) : (
                       <Link
                         href={`/dashboard/bookings/new?date=${date}&start=${encodeURIComponent(slotStart.toISOString())}`}
-                        className="flex items-center rounded-lg border border-dashed border-forest-300 px-3 py-2 text-xs text-forest-600 hover:border-forest-600 hover:bg-forest-50"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-forest-300 bg-forest-50/40 px-3.5 py-3 text-xs font-medium text-forest-700 transition hover:border-forest-600 hover:bg-forest-100"
                       >
-                        + {free} free
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-forest-200/60 font-bold text-forest-800">
+                          +
+                        </span>
+                        <span>Book walk-in ({free} free)</span>
                       </Link>
                     ))}
                   {free === 0 && !past && (
-                    <span className="flex items-center px-1 text-xs font-medium text-gold-600">Full</span>
+                    <span className="flex items-center rounded-lg bg-gold-100/60 px-2.5 py-1 text-xs font-semibold text-gold-800">
+                      Fully Booked
+                    </span>
                   )}
                 </div>
               </div>

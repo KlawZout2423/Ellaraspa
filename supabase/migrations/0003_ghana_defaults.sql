@@ -16,3 +16,4 @@ update public.services set price = 750 where name = 'Hot Stone Therapy';
 update public.services set price = 550 where name = 'Aromatherapy Massage';
 update public.services set price = 450 where name = 'Signature Facial';
 update public.services set price = 550 where name = 'Body Scrub & Wrap';
+

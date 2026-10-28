@@ -28,7 +28,7 @@ Availability is already computed live (`get_availability` RPC, no caching): keep
    Postgres **exclusion constraint** (`btree_gist`) on `(therapist_id, tstzrange(start_at,
    end_at))`. This is overlap-safe for any duration, not just whole hours.
 2. **Beds are the cap.** Elara has one room with two beds, so at most 2 appointments overlap.
-   The existing `spa_settings.capacity` setting now means "treatment beds" and is set to 2. The
+   `spa_settings.capacity` already means "guests at the same time" and is 2 (migration 0003). The
    existing `bookings.room` column is kept and now holds the bed number (1–2). The
    `(start_at, room)` unique index is replaced by an exclusion constraint on
    `(room, tstzrange(...))`. The column isn't renamed, to avoid breaking existing code.
@@ -44,8 +44,8 @@ Availability is already computed live (`get_availability` RPC, no caching): keep
 6. **Permissions** are a `text[]` on `profiles` checked by `has_permission(p)`; the owner
    implicitly has all. RLS and `security definer` functions call it; server actions call the
    TS equivalent for early, friendly errors.
-7. **Customers keyed by normalised phone** (`normalize_phone()`: digits only, `234XXXXXXXXXX`
-   → `0XXXXXXXXXX`). Booking rows keep their customer snapshot columns (history of what was
+7. **Customers keyed by normalised phone** (`normalize_phone()`: digits only, `233XXXXXXXXX`
+   → `0XXXXXXXXX`). Booking rows keep their customer snapshot columns (history of what was
    given at booking time); `customer_id` links to the live record.
 8. **Notifications are recorded before sending** (row `queued`), then updated to `sent`,
    `failed` or `skipped`. The UI reads only these rows.
@@ -54,7 +54,7 @@ Availability is already computed live (`get_availability` RPC, no caching): keep
 
 ## 2. Phases
 
-### Phase 1 — Database migration `supabase/migrations/0003_operations.sql`
+### Phase 1 — Database migration `supabase/migrations/0004_operations.sql`
 
 One migration, written to run safely on the live database (existing bookings must survive).
 
@@ -81,9 +81,9 @@ therapist_time_off (id, therapist_id fk, starts_on date, ends_on date, reason te
   existing booking's `therapist_id` to the therapist matching its `room`. This can't create
   overlaps because room+hour was already unique. The owner renames them in Staff later and
   deactivates any extra therapist once their upcoming bookings are moved.
-- Set `spa_settings.capacity = 2` (two beds) and relabel it "Treatment beds" in Settings.
-  Existing future bookings in bed 3 are kept. The migration prints how many exist so reception
-  can move them; the cap only applies to new bookings and reschedules.
+- Capacity is already 2 and labelled "Guests at the same time" (migration 0003). Existing
+  future bookings in bed 3 are kept; list them so reception can move them. The cap only
+  applies to new bookings and reschedules.
 
 **1d. Customers**
 ```
@@ -278,8 +278,8 @@ and the refusals in its last table behave as described.
 3. Call `notify` after create (confirmation), staff reschedule (rescheduled) and staff cancel
    (cancelled). Return the outcome to the UI for the message in F2 step 6.
 4. Reminders: `src/app/api/cron/reminders/route.ts` (GET, requires `Authorization: Bearer
-   ${CRON_SECRET}`) sends `reminder` for confirmed bookings tomorrow (Lagos time); add
-   `vercel.json` with a daily cron at 09:00 UTC (10:00 Lagos). Safe to run twice.
+   ${CRON_SECRET}`) sends `reminder` for confirmed bookings tomorrow (Accra time); add
+   `vercel.json` with a daily cron at 09:00 UTC (09:00 Accra). Safe to run twice.
 5. `retryNotification` re-sends a failed or skipped row (`attempts + 1`).
 6. Document `CRON_SECRET` in `.env.example` and README.
 
@@ -298,7 +298,7 @@ Needs attention; with a bad key it shows "failed" with the error; with a good ke
 1. Update README (roles, permissions, therapists, rules, cron, env vars).
 2. Rollout:
    1. Back up the database (Supabase → Database → Backups, or `pg_dump`).
-   2. Run `0003_operations.sql` on a copy or a Supabase branch first; check the backfill
+   2. Run `0004_operations.sql` on a copy or a Supabase branch first; check the backfill
       counts (bookings without therapist or customer = 0).
    3. Run the migration, then deploy the new app straight away. The migration revokes direct
       status updates, so the old dashboard's status buttons fail until the new app is live.
@@ -319,7 +319,7 @@ Needs attention; with a bad key it shows "failed" with the error; with a good ke
   log; can with the matching permission; can never edit owners or permissions; nobody can
   update or delete `audit_log` or bookings.
 - Audit rows exist with correct actor and before/after for each action type.
-- `normalize_phone`: `0803 123 4567`, `+234 803 123 4567`, `2348031234567` are equal.
+- `normalize_phone`: `024 123 4567`, `+233 24 123 4567`, `233241234567` are equal.
 - Backfill on a fixture with existing bookings.
 
 **Concurrency (script, `scripts/race-test.mjs`):** fire 10 parallel `create_booking` calls
@@ -349,4 +349,4 @@ Phases 4 and 5 can run in parallel with Phase 3 once Phase 2 is done.
 | Migration fails half-way on live data | Single transaction; test on a copy first; backup. |
 | Receptionists see "too much" via direct table reads (e.g. prices on bookings) | Bookings show price per appointment (needed at the desk); restrictions apply to aggregated financial reports, per PRD. |
 | Email provider limits or outages | Every outcome is recorded and surfaced; manual handling path. |
-| Timezone mistakes around midnight | All day boundaries computed in `spa_settings.timezone` in SQL; tests at 23:00/00:00 Lagos. |
+| Timezone mistakes around midnight | All day boundaries computed in `spa_settings.timezone` in SQL; tests at 23:00/00:00 Accra. |

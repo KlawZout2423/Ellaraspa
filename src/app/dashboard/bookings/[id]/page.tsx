@@ -70,7 +70,7 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
           <Item label="Treatment" value={booking.service_name} />
           <Item label="Date" value={formatDate(booking.start_at, tz)} />
           <Item label="Time" value={`${formatTime(booking.start_at, tz)} – ${formatTime(booking.end_at, tz)}`} />
-          <Item label="Room" value={String(booking.room)} />
+          <Item label="Room" value={settings.capacity === 1 ? "Private Room" : `Room ${booking.room}`} />
           <Item label="Price" value={formatMoney(Number(booking.price), settings.currency)} />
           <Item
             label="Phone"

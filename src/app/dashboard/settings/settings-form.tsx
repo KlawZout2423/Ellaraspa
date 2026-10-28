@@ -71,8 +71,8 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           </select>
         </div>
         <Field
-          label="Treatment rooms"
-          hint="How many appointments can run at the same time."
+          label="Guests at the same time"
+          hint="Treatment rooms in use at once. Elara has 1 private treatment room (1 guest at a time)."
           name="capacity"
           type="number"
           min={1}
@@ -90,7 +90,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           required
         />
         <p className="text-xs text-stone-500 sm:col-span-2">
-          Timezone: {settings.timezone} · Currency: {settings.currency}. Changes to hours or rooms apply
+          Timezone: {settings.timezone} · Currency: {settings.currency}. Changes to hours or beds apply
           to new bookings; existing appointments are kept.
         </p>
       </section>

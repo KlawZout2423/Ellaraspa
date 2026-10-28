@@ -24,7 +24,7 @@ const VALUES = [
   {
     icon: ShieldCheck,
     title: "Clean & private",
-    text: "Fresh linens for every guest, sanitised rooms between visits, and a calm space that is yours alone.",
+    text: "Fresh linens for every guest, a room cleaned between visits, and never more than two guests at a time.",
   },
 ];
 

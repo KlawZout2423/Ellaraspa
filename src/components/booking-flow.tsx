@@ -271,7 +271,7 @@ export function BookingFlow(props: Props) {
                 type="tel"
                 required
                 autoComplete="tel"
-                placeholder="080 1234 5678"
+                placeholder="024 123 4567"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
               />

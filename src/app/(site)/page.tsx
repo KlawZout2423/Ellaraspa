@@ -136,7 +136,7 @@ export default function HomePage() {
             {[
               ["Skilled therapists", "Trained hands that listen to what your body needs."],
               ["Natural ingredients", "Botanical oils, scrubs and masks chosen for your skin."],
-              ["Private rooms", "Your own calm space from the moment you arrive."],
+              ["An intimate room", "Just two guests at a time, so it always stays quiet and calm."],
             ].map(([title, text], i) => (
               <li key={title} className="reveal flex gap-4" style={{ "--i": i + 2 } as React.CSSProperties}>
                 <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest-100 text-forest-700">

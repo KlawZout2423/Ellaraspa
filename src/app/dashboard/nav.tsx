@@ -2,44 +2,144 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  BarChart3,
+  BookOpen,
+  Calendar,
+  CalendarPlus,
+  MessageSquare,
+  Settings,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import type { StaffRole } from "@/lib/types";
 
-const LINKS: { href: string; label: string; ownerOnly?: boolean }[] = [
-  { href: "/dashboard", label: "Schedule" },
-  { href: "/dashboard/bookings", label: "Bookings" },
-  { href: "/dashboard/bookings/new", label: "New booking" },
-  { href: "/dashboard/feedback", label: "Feedback" },
-  { href: "/dashboard/reports", label: "Reports", ownerOnly: true },
-  { href: "/dashboard/services", label: "Services", ownerOnly: true },
-  { href: "/dashboard/staff", label: "Staff", ownerOnly: true },
-  { href: "/dashboard/settings", label: "Settings", ownerOnly: true },
+type NavItem = {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  ownerOnly?: boolean;
+  highlight?: boolean;
+};
+
+type NavGroup = {
+  title: string;
+  items: NavItem[];
+};
+
+const GROUPS: NavGroup[] = [
+  {
+    title: "Operations",
+    items: [
+      { href: "/dashboard", label: "Daily Schedule", icon: Calendar },
+      { href: "/dashboard/bookings", label: "Bookings", icon: BookOpen },
+      { href: "/dashboard/bookings/new", label: "New booking", icon: CalendarPlus, highlight: true },
+    ],
+  },
+  {
+    title: "Guest Experience",
+    items: [
+      { href: "/dashboard/feedback", label: "Feedback", icon: MessageSquare },
+    ],
+  },
+  {
+    title: "Management",
+    items: [
+      { href: "/dashboard/reports", label: "Reports & Revenue", icon: BarChart3, ownerOnly: true },
+      { href: "/dashboard/services", label: "Services & Prices", icon: Sparkles, ownerOnly: true },
+      { href: "/dashboard/staff", label: "Staff & Team", icon: Users, ownerOnly: true },
+      { href: "/dashboard/settings", label: "Spa Settings", icon: Settings, ownerOnly: true },
+    ],
+  },
 ];
 
 export function DashboardNav({ role }: { role: StaffRole }) {
   const pathname = usePathname();
-  const links = LINKS.filter((l) => role === "owner" || !l.ownerOnly);
 
-  // The most specific link that matches the current path is the active one.
-  const active = links
+  const allItems = GROUPS.flatMap((g) => g.items).filter(
+    (item) => role === "owner" || !item.ownerOnly,
+  );
+
+  const activeHref = allItems
     .filter((l) => pathname === l.href || pathname.startsWith(`${l.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <nav className="-mx-2 flex gap-1 overflow-x-auto px-2 lg:mx-0 lg:flex-col lg:px-0">
-      {links.map((l) => (
-        <Link
-          key={l.href}
-          href={l.href}
-          aria-current={l.href === active ? "page" : undefined}
-          className={`shrink-0 rounded-lg px-3 py-2 text-sm transition ${
-            l.href === active
-              ? "bg-forest-700 text-cream-50"
-              : "text-cream-200/80 hover:bg-white/5 hover:text-cream-50"
-          }`}
-        >
-          {l.label}
-        </Link>
-      ))}
-    </nav>
+    <>
+      {/* Mobile top scrollbar */}
+      <nav className="-mx-2 flex gap-1 overflow-x-auto px-2 lg:hidden">
+        {allItems.map(({ href, label, icon: Icon, highlight }) => {
+          const isActive = href === activeHref;
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActive ? "page" : undefined}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition ${
+                isActive
+                  ? "bg-forest-800 text-gold-300 shadow-sm"
+                  : highlight
+                    ? "bg-gold-500/10 text-gold-300 hover:bg-gold-500/20"
+                    : "text-cream-200/80 hover:bg-white/5 hover:text-cream-50"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Desktop intentional grouped sidebar */}
+      <nav className="hidden space-y-6 lg:block">
+        {GROUPS.map((group) => {
+          const visibleItems = group.items.filter(
+            (item) => role === "owner" || !item.ownerOnly,
+          );
+          if (visibleItems.length === 0) return null;
+
+          return (
+            <div key={group.title}>
+              <p className="px-3 pb-2 text-[10px] font-semibold tracking-widest text-gold-400/60 uppercase">
+                {group.title}
+              </p>
+              <div className="space-y-1">
+                {visibleItems.map(({ href, label, icon: Icon, highlight }) => {
+                  const isActive = href === activeHref;
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      aria-current={isActive ? "page" : undefined}
+                      className={`group flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
+                        isActive
+                          ? "border-l-2 border-gold-400 bg-forest-800/90 text-gold-300 shadow-sm"
+                          : "text-cream-200/80 hover:bg-white/5 hover:text-cream-50"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <Icon
+                          className={`h-4 w-4 transition-colors ${
+                            isActive
+                              ? "text-gold-400"
+                              : "text-cream-300/60 group-hover:text-gold-300"
+                          }`}
+                        />
+                        {label}
+                      </span>
+                      {highlight && (
+                        <span className="rounded bg-gold-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-gold-300">
+                          New
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </nav>
+    </>
   );
 }

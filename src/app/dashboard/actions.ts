@@ -22,7 +22,7 @@ function refresh() {
 // Bookings
 // ---------------------------------------------------------------------------
 
-const STATUSES: BookingStatus[] = ["confirmed", "completed", "cancelled", "no_show"];
+const STATUSES: BookingStatus[] = ["confirmed", "arrived", "completed", "cancelled", "no_show"];
 
 export async function setBookingStatus(id: string, status: BookingStatus): Promise<ActionResult> {
   const auth = await staffOrError();
@@ -30,7 +30,11 @@ export async function setBookingStatus(id: string, status: BookingStatus): Promi
   if (!STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
+  const updatePayload: Record<string, unknown> = { status };
+  if (status === "arrived") {
+    updatePayload.checked_in_at = new Date().toISOString();
+  }
+  const { error } = await supabase.from("bookings").update(updatePayload).eq("id", id);
   if (error) return { ok: false, error: friendlyError(error) };
   refresh();
   return { ok: true };
@@ -129,7 +133,7 @@ const settingsSchema = z
     about: z.string().trim().max(2000),
     open_hour: z.coerce.number().int().min(0).max(23),
     close_hour: z.coerce.number().int().min(1).max(24),
-    capacity: z.coerce.number().int().min(1, "At least one room is needed.").max(50),
+    capacity: z.coerce.number().int().min(1, "At least one bed is needed.").max(50),
     max_days_ahead: z.coerce.number().int().min(1).max(365),
   })
   .refine((s) => s.close_hour > s.open_hour, "Closing time must be after opening time.");

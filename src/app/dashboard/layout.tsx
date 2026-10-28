@@ -48,16 +48,45 @@ async function StaffNav() {
 
 async function StaffFooter() {
   const staff = await requireStaff();
+  const initials = staff.fullName
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
-    <div className="hidden border-t border-white/10 px-5 py-4 text-sm lg:block">
-      <p className="truncate text-cream-50">{staff.fullName}</p>
-      <p className="text-xs text-cream-300/70 capitalize">{staff.role}</p>
-      <div className="mt-3 flex gap-4 text-xs">
-        <Link href="/" className="text-cream-300/80 hover:text-gold-300">
-          View site
+    <div className="hidden border-t border-white/10 p-4 lg:block">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest-800 font-display text-sm font-semibold text-gold-300 ring-1 ring-gold-400/30">
+          {initials || "E"}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-cream-50">{staff.fullName}</p>
+          <span
+            className={`inline-block rounded px-1.5 py-0.2 text-[10px] font-semibold tracking-wider uppercase ${
+              staff.role === "owner"
+                ? "bg-gold-500/20 text-gold-300"
+                : "bg-forest-800 text-cream-200"
+            }`}
+          >
+            {staff.role}
+          </span>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-3 text-xs">
+        <Link
+          href="/"
+          target="_blank"
+          className="inline-flex items-center gap-1 text-cream-300/70 hover:text-gold-300"
+        >
+          View site ↗
         </Link>
         <form action={logout}>
-          <button type="submit" className="text-cream-300/80 hover:text-gold-300">
+          <button
+            type="submit"
+            className="cursor-pointer text-cream-300/70 hover:text-red-300"
+          >
             Sign out
           </button>
         </form>

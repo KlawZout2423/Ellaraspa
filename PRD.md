@@ -93,7 +93,7 @@ receptionist calling the API directly must get the same refusal as in the UI.
 
 - **R-C1** Every booking is linked to a customer record. Guests are matched or created
   automatically by phone number; no account or password is involved.
-- **R-C2** Search customers by phone (partial, any format: `0803…`, `+234 803…`) or name.
+- **R-C2** Search customers by phone (partial, any format: `024…`, `+233 24…`) or name.
 - **R-C3** Customer page: contact details, staff-only notes, full appointment history,
   counts of completed visits, cancellations and no-shows.
 - **R-C4** Edit name, phone, email and notes. Changing a phone number to one that belongs to
@@ -264,7 +264,7 @@ otherwise.
 | Do therapists log in? | No. Therapists are a separate list managed by the owner; a later release can link them to logins. |
 | Do online guests choose a therapist? | No. The system assigns an available therapist; staff can change it. "Any therapist" stays the online default. |
 | How many customers at once? | Two: one room with two beds. The existing "rooms" setting becomes "treatment beds", set to 2. |
-| How are guests matched to customers? | By normalised phone number (Nigerian formats `0…` and `+234…` treated as the same). |
+| How are guests matched to customers? | By normalised phone number (Ghanaian formats `0…` and `+233…` treated as the same). |
 | How is a "new" online booking cleared? | Opening it or pressing Acknowledge. |
 | What can receptionists see in reports? | Counts and activity, no money. |
 | Can cancelled bookings be reopened? | No; book again. (Unchanged from today.) |

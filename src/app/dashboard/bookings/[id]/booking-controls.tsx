@@ -32,29 +32,65 @@ export function StatusActions({ id, status, started }: { id: string; status: Boo
 
   return (
     <div className="space-y-3">
+      {status === "arrived" && (
+        <div className="flex items-center gap-2 rounded-lg bg-amber-50 p-3 text-xs font-medium text-amber-900 ring-1 ring-amber-200">
+          <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+          Customer has arrived and checked in at reception. Session in progress or ready.
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2">
-        {status !== "completed" && (
-          <button className="btn-primary btn-sm" disabled={pending} onClick={() => change("completed")}>
-            Mark completed
+        {status === "confirmed" && (
+          <button
+            className="btn btn-sm bg-forest-800 text-cream-50 hover:bg-forest-900 shadow-xs"
+            disabled={pending}
+            onClick={() => change("arrived")}
+          >
+            ✓ Check in (Customer arrived)
           </button>
         )}
-        {status !== "no_show" && started && (
-          <button className="btn-outline btn-sm" disabled={pending} onClick={() => change("no_show")}>
+
+        {(status === "arrived" || status === "confirmed") && (
+          <button
+            className="btn-primary btn-sm"
+            disabled={pending}
+            onClick={() => change("completed")}
+          >
+            Mark session completed
+          </button>
+        )}
+
+        {status !== "no_show" && status !== "completed" && started && (
+          <button
+            className="btn-outline btn-sm text-red-600 hover:bg-red-50"
+            disabled={pending}
+            onClick={() => change("no_show")}
+          >
             Mark no-show
           </button>
         )}
-        {status !== "confirmed" && (
+
+        {status === "arrived" && (
+          <button className="btn-outline btn-sm" disabled={pending} onClick={() => change("confirmed")}>
+            Revert to confirmed
+          </button>
+        )}
+
+        {status === "completed" && (
           <button className="btn-outline btn-sm" disabled={pending} onClick={() => change("confirmed")}>
             Back to confirmed
           </button>
         )}
-        <button
-          className="btn btn-sm border border-red-200 text-red-700 hover:bg-red-50"
-          disabled={pending}
-          onClick={() => change("cancelled", "Cancel this booking? The time will be freed for others.")}
-        >
-          Cancel booking
-        </button>
+
+        {status !== "completed" && (
+          <button
+            className="btn btn-sm border border-red-200 text-red-700 hover:bg-red-50"
+            disabled={pending}
+            onClick={() => change("cancelled", "Cancel this booking? The time will be freed for others.")}
+          >
+            Cancel booking
+          </button>
+        )}
       </div>
       <Feedback result={result} />
     </div>

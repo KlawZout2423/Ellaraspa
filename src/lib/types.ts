@@ -1,6 +1,6 @@
 export type StaffRole = "owner" | "receptionist";
 
-export type BookingStatus = "confirmed" | "completed" | "cancelled" | "no_show";
+export type BookingStatus = "confirmed" | "arrived" | "completed" | "cancelled" | "no_show";
 
 export type Settings = {
   spa_name: string;
@@ -42,6 +42,7 @@ export type Booking = {
   end_at: string;
   room: number;
   status: BookingStatus;
+  checked_in_at?: string | null;
   source: "online" | "staff";
   created_at: string;
 };
