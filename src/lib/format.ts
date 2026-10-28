@@ -1,7 +1,8 @@
 import type { BookingStatus } from "./types";
 
 export function formatMoney(amount: number, currency: string): string {
-  return new Intl.NumberFormat("en-NG", {
+  const locale = currency === "GHS" ? "en-GH" : currency === "NGN" ? "en-NG" : "en-US";
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     maximumFractionDigits: 0,
