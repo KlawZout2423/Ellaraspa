@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getStaff } from "./auth";
+import { BRAND, isPlaceholderService } from "./brand";
 import { getSettings } from "./data";
 import { sendBookingConfirmation } from "./email";
 import { friendlyError } from "./format";
@@ -17,12 +18,15 @@ export async function getAvailability(
   if (!isDateString(date)) return { ok: false, error: "Please pick a valid date." };
   const { data, error } = await createPublicClient().rpc("get_availability", { p_date: date });
   if (error) return { ok: false, error: friendlyError(error) };
+  const now = Date.now();
   return {
     ok: true,
-    slots: (data ?? []).map((s: { slot_start: string; remaining: number }) => ({
-      start: new Date(s.slot_start).toISOString(),
-      remaining: s.remaining,
-    })),
+    slots: (data ?? [])
+      .map((s: { slot_start: string; remaining: number }) => ({
+        start: new Date(s.slot_start).toISOString(),
+        remaining: s.remaining,
+      }))
+      .filter((s: Slot) => new Date(s.start).getTime() > now),
   };
 }
 
@@ -44,9 +48,24 @@ export type BookingResult =
   | { ok: false; error: string; slotTaken?: boolean };
 
 async function create(input: BookingInput, asStaff: boolean): Promise<BookingResult> {
+  if (isPlaceholderService(input.serviceId)) {
+    return {
+      ok: false,
+      error: `Online booking for this treatment opens soon. Please call ${BRAND.phone} to book.`,
+    };
+  }
+
   const parsed = bookingSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const v = parsed.data;
+
+  if (new Date(v.startAt).getTime() <= Date.now()) {
+    return {
+      ok: false,
+      error: "That time has already passed. Please choose an upcoming time.",
+      slotTaken: true,
+    };
+  }
 
   const supabase = asStaff ? await createClient() : createPublicClient();
   const { data, error } = await supabase.rpc("create_booking", {

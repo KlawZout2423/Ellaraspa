@@ -52,6 +52,38 @@ export async function rescheduleBooking(id: string, startAt: string): Promise<Ac
   return { ok: true, message: "Booking moved." };
 }
 
+/** Records that staff have seen a new booking, or reached out to its guest. */
+export async function markBooking(id: string, field: "acknowledged_at" | "reminded_at"): Promise<ActionResult> {
+  const auth = await staffOrError();
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (field !== "acknowledged_at" && field !== "reminded_at") return { ok: false, error: "Unknown action." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("bookings")
+    .update({ [field]: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true };
+}
+
+/** Closes a guest's request. Cancelling or moving the booking closes it automatically. */
+export async function resolveRequest(id: string, status: "done" | "declined"): Promise<ActionResult> {
+  const auth = await staffOrError();
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (status !== "done" && status !== "declined") return { ok: false, error: "Unknown action." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("booking_requests")
+    .update({ status, handled_by: auth.staff.id, handled_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true };
+}
+
 const detailsSchema = z.object({
   id: z.uuid(),
   customer_name: z.string().trim().min(2, "Enter the customer's name.").max(100),
@@ -121,15 +153,23 @@ export async function saveService(
 // Settings (owner)
 // ---------------------------------------------------------------------------
 
+const socialLink = z.union([
+  z.literal(""),
+  z.url({ protocol: /^https?$/, message: "Social links must be full web addresses, starting with https://" }),
+]);
+
 const settingsSchema = z
   .object({
     spa_name: z.string().trim().min(2, "Enter the spa name.").max(80),
     tagline: z.string().trim().max(120),
     phone: z.string().trim().max(40),
+    phone_alt: z.string().trim().max(40),
     email: z.union([z.literal(""), z.email("Enter a valid email.")]),
     address: z.string().trim().max(200),
     whatsapp: z.string().trim().max(40),
     map_query: z.string().trim().max(200),
+    instagram: socialLink,
+    tiktok: socialLink,
     about: z.string().trim().max(2000),
     open_hour: z.coerce.number().int().min(0).max(23),
     close_hour: z.coerce.number().int().min(1).max(24),

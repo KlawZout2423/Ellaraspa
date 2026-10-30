@@ -9,6 +9,16 @@ export function formatMoney(amount: number, currency: string): string {
   }).format(amount);
 }
 
+/** A price for customers. Services the owner hasn't priced yet show as an enquiry. */
+export function formatPrice(amount: number, currency: string): string {
+  return amount > 0 ? formatMoney(amount, currency) : "Ask for price";
+}
+
+/** Where a booking takes place, for staff. */
+export function bedLabel(room: number, capacity: number): string {
+  return capacity === 1 ? "Private room" : `Bed ${room}`;
+}
+
 export const STATUS_LABEL: Record<BookingStatus, string> = {
   confirmed: "Confirmed",
   arrived: "Arrived",
@@ -42,6 +52,9 @@ const ERRORS: Record<string, string> = {
   NOT_ALLOWED: "You don't have permission to do that.",
   FEEDBACK_NOT_OPEN: "You can leave feedback once your visit is complete.",
   FEEDBACK_EXISTS: "Thank you, we already have your feedback for this visit.",
+  REQUEST_EXISTS: "We already have a request for this booking. The spa will contact you soon.",
+  REQUEST_NOT_OPEN: "This booking can no longer be changed online. Please call us.",
+  REQUEST_INVALID: "Please choose whether to cancel or change your booking.",
 };
 
 /** Turn a database error into a message a person can act on. */

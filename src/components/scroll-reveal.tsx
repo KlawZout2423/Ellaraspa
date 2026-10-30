@@ -2,10 +2,27 @@
 
 import { useEffect } from "react";
 
+function isHydrated(el: Element): boolean {
+  for (const key in el) {
+    if (key.startsWith("__reactFiber$") || key.startsWith("__reactProps$")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function revealWhenHydrated(el: Element, tries = 0) {
+  if (isHydrated(el) || tries > 40) {
+    el.classList.add("in");
+  } else {
+    setTimeout(() => revealWhenHydrated(el, tries + 1), 40);
+  }
+}
+
 /**
  * Adds `.in` to every `.reveal` element as it scrolls into view, including ones
- * that stream in later. Works in every browser; does nothing when the visitor
- * prefers reduced motion (the head script never sets `data-motion`).
+ * that stream in later. Waits for React hydration on each node before mutating
+ * `classList` so streamed `<Suspense>` boundaries never trigger a hydration mismatch.
  */
 export function ScrollReveal() {
   useEffect(() => {
@@ -15,8 +32,8 @@ export function ScrollReveal() {
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
-          entry.target.classList.add("in");
           io.unobserve(entry.target);
+          revealWhenHydrated(entry.target);
         }
       },
       { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },

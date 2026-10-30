@@ -8,7 +8,16 @@ export function telHref(phone: string): string {
 
 export function whatsappHref(number: string, message?: string): string {
   const text = message ? `?text=${encodeURIComponent(message)}` : "";
-  return `https://wa.me/${digits(number)}${text}`;
+  // WhatsApp links need the country code, so a local 024... number becomes 23324...
+  return `https://wa.me/${digits(number).replace(/^0/, "233")}${text}`;
+}
+
+/** The social pages the owner has added in Settings. */
+export function socialLinks(settings: Pick<Settings, "instagram" | "tiktok">) {
+  return [
+    { label: "Instagram", href: settings.instagram },
+    { label: "TikTok", href: settings.tiktok },
+  ].filter((link) => link.href);
 }
 
 export function mapQuery(settings: Settings): string {

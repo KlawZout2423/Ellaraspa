@@ -16,7 +16,7 @@ export default function MyBookingPage() {
         </span>
         <h1 className="mt-5 font-display text-4xl text-forest-900">Check my booking</h1>
         <p className="mt-2 text-stone-600">
-          Your reference is on your confirmation page and in your email.
+          Your reference is on your confirmation page and starts with EL-.
         </p>
       </div>
       <div className="rise-in card mt-8 p-6 [animation-delay:150ms] sm:p-8">

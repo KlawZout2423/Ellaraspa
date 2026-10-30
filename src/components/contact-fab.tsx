@@ -25,7 +25,7 @@ export function ContactFab({ phone, whatsapp }: { phone: string; whatsapp: strin
         <a
           href={telHref(phone)}
           aria-label="Call the spa"
-          className="hidden h-14 items-center gap-2 rounded-full bg-gold-500 px-4 text-forest-950 shadow-lg shadow-black/20 transition hover:scale-105 md:flex"
+          className="hidden h-14 items-center gap-2 rounded-full bg-gold-500 px-4 text-forest-950 shadow-lg shadow-black/20 transition hover:scale-105 md:flex xl:hidden"
         >
           <Phone className="h-5 w-5" aria-hidden="true" />
           <span className="text-sm font-medium">Call us</span>

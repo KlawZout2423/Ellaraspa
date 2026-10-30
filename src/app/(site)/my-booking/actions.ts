@@ -26,6 +26,24 @@ export async function findBooking(_prev: LookupState, formData: FormData): Promi
   redirect(`/book/${data}`);
 }
 
+export type RequestState = { ok: true } | { ok: false; error: string } | null;
+
+export async function requestBookingChange(_prev: RequestState, formData: FormData): Promise<RequestState> {
+  const reference = String(formData.get("reference") ?? "");
+  const kind = String(formData.get("kind") ?? "");
+  const message = String(formData.get("message") ?? "").slice(0, 500);
+
+  const { error } = await createPublicClient().rpc("request_booking_change", {
+    p_reference: reference,
+    p_kind: kind,
+    p_message: message,
+  });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/dashboard", "layout");
+  revalidatePath(`/book/${reference}`);
+  return { ok: true };
+}
+
 export type FeedbackState = { ok: true } | { ok: false; error: string } | null;
 
 export async function sendFeedback(_prev: FeedbackState, formData: FormData): Promise<FeedbackState> {

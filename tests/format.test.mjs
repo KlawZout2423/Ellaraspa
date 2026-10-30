@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatMoney, friendlyError, STATUS_LABEL, STATUS_STYLE } from "../src/lib/format.ts";
+import { formatMoney, formatPrice, friendlyError, STATUS_LABEL, STATUS_STYLE } from "../src/lib/format.ts";
+
+test("Customer prices - a service with no price yet asks the customer to enquire", () => {
+  assert.strictEqual(formatPrice(0, "GHS"), "Ask for price");
+});
+
+test("Customer prices - a real price shows as money", () => {
+  assert.strictEqual(formatPrice(350, "GHS"), "GH₵350");
+});
 
 test("Currency Formatting - Ghanaian Cedi (GHS)", () => {
   assert.strictEqual(formatMoney(500, "GHS"), "GH₵500");

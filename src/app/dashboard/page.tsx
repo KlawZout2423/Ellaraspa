@@ -4,11 +4,12 @@ import { Reveal, Swap } from "@/components/motion";
 import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
-import { formatMoney } from "@/lib/format";
+import { bedLabel, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, dayRange, formatDate, formatHour, isDateString, localHourOf, nowMs, todayIn, zonedToUtc } from "@/lib/time";
 import type { Booking } from "@/lib/types";
 import { DatePicker } from "./date-picker";
+import { NeedsAttention } from "./needs-attention";
 import { Calendar, Clock, Sparkles, TrendingUp } from "lucide-react";
 
 export const metadata: Metadata = { title: "Schedule" };
@@ -72,7 +73,12 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
   const bookedCount = active.length;
   const occupancyPercent = totalSlots > 0 ? Math.round((bookedCount / totalSlots) * 100) : 0;
   const totalRevenue = active.reduce((sum, b) => sum + Number(b.price || 0), 0);
-  const remainingSlots = Math.max(totalSlots - bookedCount, 0);
+  const remainingSlots = hours.reduce((sum, hour) => {
+    const slotStart = zonedToUtc(date, hour, tz).getTime();
+    if (slotStart <= now) return sum;
+    const inSlot = active.filter((b) => localHourOf(b.start_at, tz) === hour).length;
+    return sum + Math.max(settings.capacity - inSlot, 0);
+  }, 0);
 
   return (
     <>
@@ -112,7 +118,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
               →
             </Link>
             <DatePicker value={date} />
-            <Link href={`/dashboard/bookings/new?date=${date}`} className="btn-primary btn-sm">
+            <Link href={`/dashboard/bookings/new?date=${date < today ? today : date}`} className="btn-primary btn-sm">
               + New booking
             </Link>
           </>
@@ -121,6 +127,8 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
 
       <Swap id={date}>
       <div className="space-y-6 p-5 sm:p-8">
+        {date === today && <NeedsAttention settings={settings} />}
+
         {/* Executive Pulse / Day Summary */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="card border-l-4 border-l-forest-800 bg-white p-5">
@@ -167,10 +175,10 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
               <Sparkles className="h-4 w-4 text-stone-600" />
             </div>
             <p className="mt-2 font-display text-3xl text-forest-950">
-              {settings.capacity === 1 ? "1 Private Room" : `${settings.capacity} Rooms`}
+              {settings.capacity === 1 ? "1 bed" : `${settings.capacity} beds`}
             </p>
             <p className="mt-1 text-xs text-stone-500">
-              {settings.capacity === 1 ? "Exclusive 1-on-1 care · 1 guest at a time" : `Up to ${settings.capacity} guests at a time`}
+              Up to {settings.capacity} guest{settings.capacity === 1 ? "" : "s"} at a time
             </p>
           </div>
         </div>
@@ -218,7 +226,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                       <div className="mt-2.5 flex items-center justify-between border-t border-cream-100 pt-2 text-[11px] text-stone-500">
                         <span className="inline-flex items-center gap-1 font-medium text-forest-800">
                           <span className="h-1.5 w-1.5 rounded-full bg-forest-600" />
-                          {settings.capacity === 1 ? "Private Room" : `Room ${b.room}`}
+                          {bedLabel(b.room, settings.capacity)}
                         </span>
                         <span className="font-medium text-forest-900">{formatMoney(Number(b.price), settings.currency)}</span>
                       </div>

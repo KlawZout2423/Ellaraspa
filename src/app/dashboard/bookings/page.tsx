@@ -4,7 +4,7 @@ import { Reveal, Swap } from "@/components/motion";
 import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
-import { formatMoney } from "@/lib/format";
+import { bedLabel, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatTime } from "@/lib/time";
 import type { Booking } from "@/lib/types";
@@ -138,7 +138,7 @@ async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings
                     <span className="font-medium text-forest-900">{b.service_name}</span>
                     <span className="mt-0.5 flex items-center gap-2 text-xs text-stone-500">
                       <span className="font-mono text-[11px] text-stone-400">{b.reference}</span>
-                      <span>· {settings.capacity === 1 ? "Private Room" : `Room ${b.room}`}</span>
+                      <span>· {bedLabel(b.room, settings.capacity)}</span>
                     </span>
                   </td>
                   <td className="px-4 py-3.5">

@@ -1,23 +1,27 @@
 import "server-only";
 import { cache } from "react";
+import { BRAND, OWNER_SERVICES, customerServices, dropPlaceholders } from "./brand";
 import { createPublicClient } from "./supabase/server";
 import type { Service, Settings } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
-  spa_name: "Elara Spa",
-  tagline: "A sanctuary for rest and renewal",
-  phone: "+233 24 123 4567",
-  email: "care@elaraspa.com",
-  address: "Airport Residential Area, Accra, Ghana",
+  spa_name: BRAND.name,
+  tagline: "Relax · Rejuvenate · Restore.",
+  phone: BRAND.phone,
+  phone_alt: BRAND.phoneAlt,
+  email: "",
+  address: BRAND.address,
   open_hour: 9,
   close_hour: 22,
-  capacity: 1,
+  capacity: 2,
   max_days_ahead: 60,
   timezone: "Africa/Accra",
   currency: "GHS",
-  whatsapp: "+233241234567",
-  about: "A quiet sanctuary in Accra dedicated to restorative massage, facials, and unhurried body rituals.",
-  map_query: "Airport Residential Area, Accra, Ghana",
+  whatsapp: "",
+  about: "",
+  map_query: BRAND.mapQuery,
+  instagram: "",
+  tiktok: "",
 };
 
 async function fetchSettings() {
@@ -48,59 +52,8 @@ export const getSettings = cache(async (): Promise<Settings> => {
     }
     return DEFAULT_SETTINGS;
   }
-  return { ...DEFAULT_SETTINGS, ...(data ?? {}) };
+  return { ...DEFAULT_SETTINGS, ...dropPlaceholders(data ?? {}) };
 });
-
-export const DEFAULT_SERVICES: Service[] = [
-  {
-    id: "default-swedish",
-    name: "Swedish Massage",
-    description: "Long, flowing strokes that ease tension and calm the mind.",
-    price: 350,
-    active: true,
-    sort_order: 1,
-  },
-  {
-    id: "default-deep-tissue",
-    name: "Deep Tissue Massage",
-    description: "Firm, focused pressure for knots and lingering muscle tension.",
-    price: 420,
-    active: true,
-    sort_order: 2,
-  },
-  {
-    id: "default-hot-stone",
-    name: "Hot Stone Therapy",
-    description: "Warm basalt stones melt away stress and stiffness.",
-    price: 480,
-    active: true,
-    sort_order: 3,
-  },
-  {
-    id: "default-aromatherapy",
-    name: "Aromatherapy Massage",
-    description: "A gentle massage with essential oils chosen for your mood.",
-    price: 380,
-    active: true,
-    sort_order: 4,
-  },
-  {
-    id: "default-facial",
-    name: "Signature Facial",
-    description: "Cleanse, exfoliate and hydrate for a fresh, radiant glow.",
-    price: 300,
-    active: true,
-    sort_order: 5,
-  },
-  {
-    id: "default-scrub",
-    name: "Body Scrub & Wrap",
-    description: "Polish and nourish the skin, finished with a soothing wrap.",
-    price: 360,
-    active: true,
-    sort_order: 6,
-  },
-];
 
 async function fetchServices() {
   return createPublicClient()
@@ -126,8 +79,8 @@ export const getActiveServices = cache(async (): Promise<Service[]> => {
     if (error.message.includes("schema cache")) {
       throw new Error(`Could not load services: ${error.message}`);
     }
-    return DEFAULT_SERVICES;
+    return OWNER_SERVICES;
   }
 
-  return (data ?? []).map((s) => ({ ...s, price: Number(s.price) }));
+  return customerServices((data ?? []).map((s) => ({ ...s, price: Number(s.price) })));
 });

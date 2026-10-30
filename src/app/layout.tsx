@@ -1,44 +1,56 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { MOTION_SCRIPT, ScrollReveal } from "@/components/scroll-reveal";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 // Fonts are self-hosted (./fonts, from github.com/google/fonts, SIL OFL) so builds never
-// depend on reaching Google Fonts. Manrope has no cedi sign (₵); browsers take that one
-// glyph from the system font.
+// depend on reaching Google Fonts. Cut down to Western characters, the cedi sign and
+// arrows, so they stay light on mobile data.
 
-// Headings: DM Serif Display ships a single weight (400) plus italic.
-const dmSerif = localFont({
-  variable: "--font-dm-serif",
+// Headings, in a serif that sits well beside the owner's logo.
+const cormorant = localFont({
+  variable: "--font-cormorant",
   src: [
-    { path: "./fonts/DMSerifDisplay-Regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/DMSerifDisplay-Italic.ttf", weight: "400", style: "italic" },
+    { path: "./fonts/CormorantGaramond-Variable.woff2", weight: "300 600", style: "normal" },
+    { path: "./fonts/CormorantGaramond-Italic-Variable.woff2", weight: "300 500", style: "italic" },
   ],
   fallback: ["Georgia", "serif"],
 });
 
-// Everything people read or act on: navigation, descriptions, prices, forms, buttons.
-const manrope = localFont({
-  variable: "--font-manrope",
-  src: "./fonts/Manrope-Variable.ttf",
-  weight: "200 800",
+// Everything people read or act on, in the sans used on the owner's flyers.
+const montserrat = localFont({
+  variable: "--font-montserrat",
+  src: "./fonts/Montserrat-Variable.woff2",
+  weight: "300 700",
   fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
+const description =
+  "Massage therapy, facial treatments, body treatments, nail care, wellness and relaxation. Book your appointment online.";
+
 export const metadata: Metadata = {
-  title: { default: "Elara Spa", template: "%s · Elara Spa" },
-  description: "Massages, facials and body treatments. Book your appointment online.",
+  metadataBase: new URL(siteUrl()),
+  title: { default: "Elara Spa & Wellness Center", template: "%s · Elara Spa & Wellness Center" },
+  description,
+  openGraph: {
+    title: "Elara Spa & Wellness Center",
+    description,
+    siteName: "Elara Spa & Wellness Center",
+    type: "website",
+    locale: "en_GH",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1f3d2b",
+  themeColor: "#4b6234",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${dmSerif.variable} ${manrope.variable} h-full antialiased`}
+      className={`${cormorant.variable} ${montserrat.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

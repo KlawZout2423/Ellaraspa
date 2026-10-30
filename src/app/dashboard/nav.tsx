@@ -7,6 +7,7 @@ import {
   BookOpen,
   Calendar,
   CalendarPlus,
+  Contact,
   MessageSquare,
   Settings,
   Sparkles,
@@ -39,6 +40,7 @@ const GROUPS: NavGroup[] = [
   {
     title: "Guest Experience",
     items: [
+      { href: "/dashboard/customers", label: "Customers", icon: Contact },
       { href: "/dashboard/feedback", label: "Feedback", icon: MessageSquare },
     ],
   },

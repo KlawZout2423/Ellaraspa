@@ -6,12 +6,14 @@ import { Reveal } from "@/components/motion";
 import { CalendarPlus, Check, MapPin, MessageCircle, Phone } from "lucide-react";
 import { telHref, whatsappHref } from "@/lib/contact";
 import { getSettings } from "@/lib/data";
-import { formatMoney } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { spaNoticeMessage } from "@/lib/messages";
 import { serviceImage } from "@/lib/service-images";
 import { createPublicClient } from "@/lib/supabase/server";
-import { formatDate, formatTime } from "@/lib/time";
+import { formatDate, formatTime, nowMs } from "@/lib/time";
 import type { BookingStatus } from "@/lib/types";
 import { FeedbackForm } from "./feedback-form";
+import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Your booking", robots: { index: false } };
 
@@ -45,14 +47,24 @@ const HEADLINE: Record<BookingStatus, (first: string) => [string, string]> = {
 
 async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "params">) {
   const { reference } = await params;
-  const [{ data }, settings] = await Promise.all([
+  const [{ data }, { data: openRequest }, settings] = await Promise.all([
     createPublicClient().rpc("get_public_booking", { p_reference: reference }),
+    createPublicClient().rpc("get_open_request", { p_reference: reference }),
     getSettings(),
   ]);
   const booking = data as PublicBooking | null;
   if (!booking) notFound();
 
   const tz = settings.timezone;
+  const canRequest = booking.status === "confirmed" && new Date(booking.start_at).getTime() > nowMs();
+  const messageDetails = {
+    spaName: settings.spa_name,
+    customerName: booking.customer_name,
+    serviceName: booking.service_name,
+    when: `${formatDate(booking.start_at, tz)} at ${formatTime(booking.start_at, tz)}`,
+    reference: booking.reference,
+    address: settings.address,
+  };
   const first = booking.customer_name.split(" ")[0];
   const [title, subtitle] = HEADLINE[booking.status](first);
   const end = new Date(new Date(booking.start_at).getTime() + 3_600_000);
@@ -83,11 +95,22 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
           <Item label="Treatment" value={booking.service_name} />
           <Item label="Date" value={formatDate(booking.start_at, tz)} />
           <Item label="Time" value={`${formatTime(booking.start_at, tz)} · 60 minutes`} />
-          <Item label="Price" value={`${formatMoney(Number(booking.price), settings.currency)} · pay at the spa`} />
+          <Item label="Price" value={`${formatPrice(Number(booking.price), settings.currency)} · pay at the spa`} />
         </dl>
 
         {(booking.status === "confirmed" || booking.status === "arrived") && (
           <div className="grid gap-3 border-t border-cream-200 p-6 sm:grid-cols-2">
+            {settings.whatsapp && booking.status === "confirmed" && (
+              <a
+                href={whatsappHref(settings.whatsapp, spaNoticeMessage(messageDetails))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn bg-[#1f8f4e] text-white hover:bg-[#17703d] sm:col-span-2"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                Send my booking to the spa on WhatsApp
+              </a>
+            )}
             <a href={calendarHref} target="_blank" rel="noopener noreferrer" className="btn-outline">
               <CalendarPlus className="h-4 w-4" aria-hidden="true" />
               Add to calendar
@@ -114,7 +137,19 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
 
       <section className="rise-in rounded-2xl bg-cream-100 p-6 [animation-delay:250ms]">
         <h2 className="font-display text-xl text-forest-900">Need to change or cancel?</h2>
-        <p className="mt-1 text-sm text-stone-600">Contact us and quote your reference. We&apos;re happy to help.</p>
+        {openRequest ? (
+          <p className="mt-3 rounded-xl bg-white p-4 text-sm text-forest-900">
+            We&apos;ve received your request to {openRequest === "cancel" ? "cancel" : "change"} this booking and will
+            contact you soon. Your booking stays as it is until then.
+          </p>
+        ) : canRequest ? (
+          <>
+            <p className="mt-1 mb-4 text-sm text-stone-600">Send us a request here, or contact us directly.</p>
+            <RequestForm reference={booking.reference} />
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-stone-600">Contact us and quote your reference. We&apos;re happy to help.</p>
+        )}
         <div className="mt-4 flex flex-wrap gap-3">
           {settings.whatsapp && (
             <a
@@ -127,12 +162,12 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
               WhatsApp us
             </a>
           )}
-          {settings.phone && (
-            <a href={telHref(settings.phone)} className="btn-outline">
+          {[settings.phone, settings.phone_alt].filter(Boolean).map((phone) => (
+            <a key={phone} href={telHref(phone)} className="btn-outline">
               <Phone className="h-4 w-4" aria-hidden="true" />
-              {settings.phone}
+              {phone}
             </a>
-          )}
+          ))}
         </div>
         <p className="mt-4 text-xs text-stone-500">
           Tip: bookmark this page, or find it any time under{" "}

@@ -2,106 +2,93 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/motion";
-import { HandHeart, Leaf, ShieldCheck } from "lucide-react";
-import { getSettings } from "@/lib/data";
+import { BRAND } from "@/lib/brand";
+import { getActiveServices, getSettings } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "About us",
-  description: "The story behind Elara Spa and what we believe in.",
+  description: `${BRAND.promise}. Massage therapy, facial treatments, body treatments, nail care, wellness and relaxation.`,
 };
-
-const VALUES = [
-  {
-    icon: HandHeart,
-    title: "Care that listens",
-    text: "Every treatment starts with a short conversation about how you feel, so the hour is shaped around you.",
-  },
-  {
-    icon: Leaf,
-    title: "Nature first",
-    text: "We choose botanical oils, scrubs and masks that are gentle on your skin and kind to the planet.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Clean & private",
-    text: "Fresh linens for every guest, a room cleaned between visits, and never more than two guests at a time.",
-  },
-];
-
-const DEFAULT_STORY =
-  "Elara was born from a simple idea: everyone deserves an hour that belongs only to them. Our therapists combine time-honoured massage techniques with natural botanicals to help you rest, recover and feel like yourself again.";
 
 export default function AboutPage() {
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-forest-950 text-cream-50">
-        <Image src="/images/products.jpg" alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-30" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950 via-forest-950/85 to-forest-950/40" />
-        <div className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
-          <p className="eyebrow rise-in text-gold-300">About us</p>
-          <h1 className="rise-in mt-4 max-w-2xl font-display text-5xl leading-tight [animation-delay:120ms] sm:text-6xl">
-            A sanctuary built around <em className="text-gold-300">you</em>
-          </h1>
+      <section className="mx-auto max-w-6xl px-5 pt-14 pb-12 sm:pt-20 sm:pb-16">
+        <p className="eyebrow rise-in">About us</p>
+        <h1 className="rise-in mt-4 max-w-4xl font-display text-6xl leading-[1.02] font-light text-forest-800 [animation-delay:120ms] sm:text-8xl">
+          Your <em className="text-gold-600">well-being</em> is our priority
+        </h1>
+        <p className="rise-in mt-6 font-display text-2xl text-stone-600 italic [animation-delay:240ms] sm:text-3xl">
+          Relax · Rejuvenate · Restore.
+        </p>
+      </section>
+
+      <section aria-label="Inside Elara" className="mx-auto grid max-w-6xl grid-cols-2 items-end gap-3 px-5 pb-16 sm:gap-6 sm:pb-24 md:grid-cols-[1fr_1.45fr_1fr]">
+        <div className="reveal arch relative aspect-[3/4.3] overflow-hidden">
+          <Image src="/images/candles-towels.jpg" alt="Lit candles beside rolled towels" fill sizes="(min-width: 768px) 26vw, 45vw" className="object-cover" />
+        </div>
+        <div className="reveal relative col-span-2 row-start-1 aspect-[614/450] overflow-hidden rounded md:col-span-1 md:row-start-auto" style={{ "--i": 1 } as React.CSSProperties}>
+          <Image src="/images/client-smile.jpg" alt="A client relaxing with massage stones and warm towels" fill sizes="(min-width: 768px) 38vw, 90vw" className="object-cover object-[30%_50%]" />
+        </div>
+        <div className="reveal relative aspect-square overflow-hidden rounded-full" style={{ "--i": 2 } as React.CSSProperties}>
+          <Image src="/images/back-massage.jpg" alt="A client receiving a back massage" fill sizes="(min-width: 768px) 26vw, 45vw" className="object-cover" />
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 md:grid-cols-2">
-        <div className="reveal">
-          <p className="eyebrow">Our story</p>
-          <h2 className="mt-3 font-display text-4xl text-forest-900">Why Elara exists</h2>
-          <Reveal fallback={<p className="mt-5 h-24 skeleton rounded" />}>
-            <Story />
-          </Reveal>
-          <Link href="/book" className="btn-primary mt-8">
-            Book your first visit
-          </Link>
-        </div>
-        <div className="reveal relative mx-auto w-full max-w-md">
-          <div aria-hidden="true" className="arch absolute -inset-2 -translate-x-1 translate-y-3 border border-gold-500/50 sm:-inset-3 sm:-translate-x-4 sm:translate-y-4" />
-          <div className="arch relative aspect-[4/5] overflow-hidden">
-            <Image src="/images/swedish.jpg" alt="A therapist giving a relaxing back massage" fill sizes="(min-width: 768px) 28rem, 90vw" className="object-cover" />
-          </div>
-        </div>
+      <Reveal fallback={null}>
+        <Story />
+      </Reveal>
+
+      <section className="mx-auto max-w-6xl px-5 pb-20 sm:pb-28">
+        <p className="eyebrow mb-6">Our services</p>
+        <Reveal fallback={<div className="h-96 skeleton rounded-2xl" />}>
+          <Services />
+        </Reveal>
       </section>
 
-      <section className="bg-cream-100/70 py-20">
-        <div className="mx-auto max-w-6xl px-5">
-          <div className="reveal mx-auto max-w-xl text-center">
-            <p className="eyebrow">What we believe</p>
-            <h2 className="mt-3 font-display text-4xl text-forest-900">Three promises to every guest</h2>
-          </div>
-          <ul className="mt-12 grid gap-6 md:grid-cols-3">
-            {VALUES.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="reveal card p-8 text-center">
-                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-forest-800 text-gold-300">
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <h3 className="mt-5 font-display text-2xl text-forest-900">{title}</h3>
-                <p className="mt-2 text-stone-600">{text}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 py-20">
-        <div className="reveal grid grid-cols-2 gap-4 md:grid-cols-4">
-          {["candles", "hot-stone", "facial", "aromatherapy"].map((name, i) => (
-            <div key={name} className={`relative overflow-hidden rounded-2xl ${i % 2 ? "mt-8 aspect-[3/4]" : "aspect-[3/4]"}`}>
-              <Image src={`/images/${name}.jpg`} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover transition duration-700 hover:scale-105" />
-            </div>
-          ))}
-        </div>
+      <section className="bg-forest-800 px-5 py-16 text-center text-cream-50 sm:py-24">
+        <p className="mx-auto max-w-3xl font-display text-4xl leading-tight font-light sm:text-6xl">
+          Relax · <em className="text-gold-300">Rejuvenate</em> · Restore.
+        </p>
+        <Link href="/book" className="btn-lux-light mt-8">
+          Book your first visit
+        </Link>
       </section>
     </>
   );
 }
 
+/** Only shown once the owner has written one in Settings. */
 async function Story() {
   const s = await getSettings();
+  if (!s.about) return null;
   return (
-    <p className="mt-5 text-lg leading-relaxed whitespace-pre-line text-stone-600">
-      {s.about || DEFAULT_STORY}
-    </p>
+    <section className="mx-auto max-w-3xl px-5 pb-16 sm:pb-24">
+      <p className="eyebrow">Our story</p>
+      <p className="mt-4 font-display text-2xl leading-relaxed whitespace-pre-line text-forest-900 sm:text-3xl">{s.about}</p>
+    </section>
+  );
+}
+
+async function Services() {
+  const services = await getActiveServices();
+  return (
+    <ul className="border-b border-gold-500/30">
+      {services.map((s) => (
+        <li key={s.id}>
+          <Link href={`/book?service=${s.id}`} className="group flex items-center justify-between gap-4 border-t border-gold-500/30 py-5 sm:py-7">
+            <span>
+              <span className="block font-display text-4xl leading-tight font-light text-forest-800 transition-transform duration-500 ease-soft group-hover:translate-x-3 sm:text-6xl">
+                {s.name}
+              </span>
+              <span className="mt-1 block text-sm text-stone-600 sm:text-base">{s.description}</span>
+            </span>
+            <span aria-hidden="true" className="font-display text-3xl text-gold-600 transition-transform duration-500 ease-soft group-hover:translate-x-1">
+              →
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -9,8 +9,8 @@ dashboard for reception and the owner.
 
 | Who | Can |
 | --- | --- |
-| Guests | Browse treatments, pick a date and a genuinely free one-hour slot, book with name + phone (email optional), get a confirmation page with a reference |
-| Receptionist | Day schedule, search bookings, create walk-in/phone bookings, reschedule, cancel, mark completed / no-show, edit customer details |
+| Guests | Browse treatments, pick a date and a genuinely free one-hour slot, book with name + phone (email optional), get a confirmation page with a reference, send their booking to the spa on WhatsApp, ask to cancel or change |
+| Receptionist | Day schedule, Needs attention list (guest requests, new online bookings, tomorrow's reminders), WhatsApp confirmations and reminders, customer list with history, search bookings, create walk-in/phone bookings, reschedule, cancel, mark completed / no-show, edit customer details |
 | Owner | Everything above, plus services & prices, staff accounts, opening hours, guests at a time, reports |
 
 ### Booking rules
@@ -25,7 +25,7 @@ dashboard for reception and the owner.
 ## Setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Create the database:** open *SQL Editor* and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, `0002_feedback_contact.sql`, then `0003_ghana_single_room.sql`).
+2. **Create the database:** open *SQL Editor* and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, `0002_feedback_contact.sql`, `0003_ghana_single_room.sql`, `0004_arrival_checkin_status.sql`, `0005_owner_details.sql`, `0006_ho_mirage_address.sql`, then `0007_launch_features.sql`).
 3. **Turn off public sign-ups:** *Authentication → Sign In / Providers → Email* → disable "Allow new users to sign up". Staff accounts are created by the owner from the dashboard.
 4. **Environment:** copy `.env.example` to `.env.local` and fill in the keys from *Project Settings → API*.
 5. **Install & create the owner account:**
@@ -43,6 +43,22 @@ Set `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in [Resend]
 ### Deploying to Vercel
 
 Import the repo, add the same environment variables, deploy. Then in Supabase *Authentication → URL Configuration*, set the Site URL to your Vercel URL.
+
+Link previews and the sitemap use the Vercel address automatically. If the site gets its own domain, set `NEXT_PUBLIC_SITE_URL` to it (for example `https://elaraspa.com`) and redeploy.
+
+## Photos
+
+`public/images/` mixes the owner's own photos with free-licence stock from Pexels ([licence](https://www.pexels.com/license/): commercial use allowed, no credit required, and don't imply the people pictured endorse the spa):
+
+| File | Source |
+| --- | --- |
+| `massage-hero.jpg` | [Pexels 19641831](https://www.pexels.com/photo/woman-lying-down-with-eyes-closed-at-massage-19641831/) |
+| `nail-care.jpg` | [Pexels 3997383](https://www.pexels.com/photo/person-in-black-gloves-massaging-fingers-3997383/) |
+| `facial-glow.jpg` | [Pexels 36436443](https://www.pexels.com/photo/relaxing-facial-treatment-session-in-abuja-36436443/) |
+| `candles-towels.jpg` | [Pexels 1926811](https://www.pexels.com/photo/lighted-candles-on-white-candle-holder-1926811/) |
+| `client-smile.jpg` | [Pexels 11896237](https://www.pexels.com/photo/photo-of-a-topless-woman-lying-while-her-eyes-are-closed-11896237/) |
+
+Everything else there is the owner's. Give a replacement photo a new file name, because the image cache keeps serving the old picture under the same name.
 
 ## Project layout
 

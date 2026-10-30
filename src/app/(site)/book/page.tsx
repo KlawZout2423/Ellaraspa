@@ -11,11 +11,11 @@ export default function BookPage({ searchParams }: PageProps<"/book">) {
   return (
     <>
       <section className="relative isolate overflow-hidden bg-forest-950 text-cream-50">
-        <Image src="/images/candles.jpg" alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-35" />
+        <Image src="/images/massage-hero.jpg" alt="" fill preload sizes="100vw" className="-z-10 object-cover opacity-35" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950 via-forest-950/80 to-forest-950/30" />
         <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
           <p className="eyebrow rise-in text-gold-300">Reservations</p>
-          <h1 className="rise-in mt-3 font-display text-5xl [animation-delay:120ms] sm:text-6xl">
+          <h1 className="rise-in mt-3 font-display text-6xl font-light [animation-delay:120ms] sm:text-7xl">
             Book your treatment
           </h1>
           <p className="rise-in mt-4 max-w-lg text-cream-200/85 [animation-delay:240ms]">

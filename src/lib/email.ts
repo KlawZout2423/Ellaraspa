@@ -1,5 +1,5 @@
 import "server-only";
-import { formatMoney } from "./format";
+import { formatPrice } from "./format";
 import { formatDate, formatTime } from "./time";
 import type { Settings } from "./types";
 
@@ -26,16 +26,16 @@ export async function sendBookingConfirmation(booking: Confirmation, settings: S
   if (!apiKey || !from) return;
 
   const when = `${formatDate(booking.startAt, settings.timezone)} at ${formatTime(booking.startAt, settings.timezone)}`;
-  const contact = [settings.phone, settings.address].filter(Boolean).map(escapeHtml).join(" · ");
+  const contact = [settings.phone, settings.phone_alt, settings.address].filter(Boolean).map(escapeHtml).join(" · ");
   const html = `
-    <div style="font-family:Georgia,serif;background:#f6f1e7;padding:32px;color:#16301f">
-      <div style="max-width:520px;margin:auto;background:#fff;border-top:4px solid #b8975a;padding:32px">
+    <div style="font-family:Georgia,serif;background:#fdf3e7;padding:32px;color:#2f3e20">
+      <div style="max-width:520px;margin:auto;background:#fff;border-top:4px solid #b3873a;padding:32px">
         <h1 style="margin:0 0 8px;font-weight:normal">${escapeHtml(settings.spa_name)}</h1>
         <p>Dear ${escapeHtml(booking.customerName)}, your appointment is confirmed.</p>
         <table style="width:100%;border-collapse:collapse;margin:16px 0">
           <tr><td style="padding:6px 0;color:#6b6b6b">Treatment</td><td>${escapeHtml(booking.serviceName)}</td></tr>
           <tr><td style="padding:6px 0;color:#6b6b6b">When</td><td>${escapeHtml(when)}</td></tr>
-          <tr><td style="padding:6px 0;color:#6b6b6b">Price</td><td>${escapeHtml(formatMoney(booking.price, settings.currency))}</td></tr>
+          <tr><td style="padding:6px 0;color:#6b6b6b">Price</td><td>${escapeHtml(formatPrice(booking.price, settings.currency))}</td></tr>
           <tr><td style="padding:6px 0;color:#6b6b6b">Reference</td><td><strong>${escapeHtml(booking.reference)}</strong></td></tr>
         </table>
         <p>To change or cancel, please contact us and quote your reference.</p>

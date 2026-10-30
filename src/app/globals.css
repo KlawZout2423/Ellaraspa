@@ -1,28 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --color-forest-50: #f1f6f2;
-  --color-forest-100: #dfe9e1;
-  --color-forest-200: #bfd3c4;
-  --color-forest-300: #93b39c;
-  --color-forest-500: #4a7a5b;
-  --color-forest-600: #3a6a4c;
-  --color-forest-700: #2a5039;
-  --color-forest-800: #1f3d2b;
-  --color-forest-900: #16301f;
-  --color-forest-950: #0e2016;
+  /* The green, gold and cream from the owner's logo and flyers. */
+  --color-forest-50: #f3f6ee;
+  --color-forest-100: #e4ead9;
+  --color-forest-200: #cbd6b8;
+  --color-forest-300: #a8b98f;
+  --color-forest-500: #6e8a52;
+  --color-forest-600: #5d7743;
+  --color-forest-700: #54703a;
+  --color-forest-800: #4b6234;
+  --color-forest-900: #2f3e20;
+  --color-forest-950: #171e10;
 
-  --color-cream-50: #fcfaf5;
-  --color-cream-100: #f6f1e7;
-  --color-cream-200: #ece3d2;
-  --color-cream-300: #ddd0b8;
+  --color-cream-50: #fdf3e7;
+  --color-cream-100: #f8ebda;
+  --color-cream-200: #efe0ca;
+  --color-cream-300: #e2cfb3;
 
-  --color-gold-100: #f5ecd9;
-  --color-gold-300: #dcc493;
-  --color-gold-400: #c9a96e;
-  --color-gold-500: #b8975a;
-  --color-gold-600: #9a7b43;
-  --color-gold-800: #5f4a24;
+  --color-gold-100: #f5ead5;
+  --color-gold-300: #e7cb94;
+  --color-gold-400: #c69745;
+  --color-gold-500: #b3873a;
+  --color-gold-600: #8a611d;
+  --color-gold-800: #5f4412;
 
   /* Readability: darker greys and a larger minimum text size. */
   --color-stone-400: #857c72;
@@ -31,8 +32,8 @@
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.25rem;
 
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-dm-serif), Georgia, serif;
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), Georgia, serif;
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -42,6 +43,14 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --head: 4.5rem;
+  --pad: clamp(1.25rem, 5vw, 5.25rem);
+}
+
+@media (width >= 48rem) {
+  :root {
+    --head: 5.125rem;
+  }
 }
 
 body {
@@ -50,11 +59,11 @@ body {
   color: var(--color-forest-950);
 }
 
-/* DM Serif Display has only a regular weight: never let the browser fake a bolder one. */
+/* Level digits, because Cormorant's default ones dip below the line. */
 .font-display {
-  font-weight: 400;
   letter-spacing: -0.01em;
   font-synthesis: none;
+  font-variant-numeric: lining-nums;
 }
 
 ::selection {
@@ -95,6 +104,18 @@ body {
 @utility btn-sm {
   @apply px-4 py-2 text-xs;
 }
+@utility btn-lux-base {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border px-8 py-3.5 text-xs font-medium tracking-[0.2em] uppercase transition-[color,background-color,border-color,box-shadow,transform] duration-500 ease-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 active:scale-[0.97];
+}
+@utility btn-lux {
+  @apply btn-lux-base border-forest-800 text-forest-800 hover:bg-forest-800 hover:text-cream-50;
+}
+@utility btn-lux-light {
+  @apply btn-lux-base border-cream-50/80 text-cream-50 hover:border-cream-50 hover:bg-cream-50 hover:text-forest-800;
+}
+@utility btn-lux-glow {
+  @apply btn-lux-base border-gold-300 text-gold-300 hover:bg-gold-300 hover:text-forest-950 hover:shadow-[0_0_44px_rgb(231_180_100/0.42)];
+}
 @utility field {
   @apply block w-full rounded-lg border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-forest-950 transition-[border-color,box-shadow] duration-200 placeholder:text-stone-400 focus:border-gold-500 focus:ring-4 focus:ring-gold-300/30 focus:outline-none disabled:bg-cream-100;
 }
@@ -122,6 +143,515 @@ body {
 
 .arch {
   border-radius: 999px 999px 1.5rem 1.5rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Home page: the journey from daylight to candlelight
+--------------------------------------------------------------------------- */
+
+.home {
+  overflow-x: clip;
+}
+
+/* 1. The ring from the logo opens up into the spa. */
+.ring-stage {
+  height: 240vh;
+}
+.ring-pin {
+  --r: 27vmin;
+  --zoom: 1.14;
+  --shift: 0%;
+  --turn: -48deg;
+  --line: 1;
+  --hint: 1;
+  --cta: 0;
+  position: sticky;
+  top: var(--head);
+  height: calc(100vh - var(--head));
+  height: calc(100svh - var(--head));
+  overflow: hidden;
+}
+.ring-words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font: 300 clamp(3.5rem, 11vw, 11rem) / 0.98 var(--font-display);
+  letter-spacing: -0.012em;
+  color: var(--color-forest-800);
+}
+.ring-words > :nth-child(2) {
+  font-style: italic;
+}
+.ring-words.is-light {
+  color: var(--color-cream-50);
+}
+.ring-photo {
+  position: absolute;
+  inset: 0;
+  clip-path: circle(var(--r) at 50% 50%);
+}
+.ring-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: translateY(var(--shift)) scale(var(--zoom));
+}
+.ring-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(38 28 10 / 0.28), rgb(30 22 8 / 0.46));
+}
+.ring-line {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(2 * var(--r) + 44px);
+  height: calc(2 * var(--r) + 44px);
+  transform: translate(-50%, -50%) rotate(var(--turn));
+  opacity: var(--line);
+  overflow: visible;
+  pointer-events: none;
+}
+.ring-cta {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 6.5vh;
+  display: flex;
+  justify-content: center;
+  opacity: var(--cta);
+  transform: translateY(calc((1 - var(--cta)) * 18px));
+  pointer-events: none;
+}
+.ring-pin[data-live] .ring-cta {
+  pointer-events: auto;
+}
+.ring-hint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 3.4vh;
+  text-align: center;
+  opacity: var(--hint);
+}
+.ring-hint::after {
+  content: "";
+  display: block;
+  width: 1px;
+  height: 26px;
+  margin: 0.6em auto 0;
+  background: var(--color-gold-600);
+}
+html:not([data-motion]) .ring-stage {
+  height: auto;
+}
+html:not([data-motion]) .ring-pin {
+  --r: 150vmax;
+  --zoom: 1;
+  --shift: 0%;
+  --line: 0;
+  --hint: 0;
+  --cta: 1;
+  position: relative;
+  top: 0;
+}
+html:not([data-motion]) .ring-cta {
+  pointer-events: auto;
+}
+
+/* The gold line through the logo's name, drawn down the page. */
+.journey {
+  position: relative;
+}
+.gold-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.gold-line path {
+  fill: none;
+  stroke: url(#gold-line-gradient);
+  stroke-width: 1.4;
+}
+.journey > section {
+  position: relative;
+  z-index: 1;
+}
+
+/* 2. The owner's promise, set like a magazine cover. */
+.promise {
+  --drift: 0;
+  --open: 1;
+  padding: clamp(4.5rem, 9vw, 8.75rem) var(--pad) 0;
+  overflow: hidden;
+}
+.promise-words {
+  font: 300 clamp(3.5rem, 13.4vw, 16rem) / 1 var(--font-display);
+  letter-spacing: -0.018em;
+  color: var(--color-forest-900);
+}
+.promise-line {
+  display: flex;
+  align-items: center;
+  gap: 0.16em;
+  white-space: nowrap;
+  transform: translateX(calc(var(--drift) * var(--dir) * 1vw));
+  will-change: transform;
+}
+.promise-line.is-end {
+  justify-content: flex-end;
+}
+.promise-line em {
+  color: var(--color-forest-800);
+}
+.promise-pill {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 0.68em;
+  width: calc(1.7em * var(--open));
+  min-width: 0.68em;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-cream-200);
+}
+.promise-pill.is-wide {
+  width: calc(2.3em * var(--open));
+}
+.promise-foot {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 1.6rem 3rem;
+  margin-top: clamp(1.6rem, 3.4vw, 3.1rem);
+  padding-block: clamp(1.1rem, 2vw, 1.75rem);
+  border-block: 1px solid rgb(138 97 29 / 0.28);
+}
+
+/* 3. Services: on a computer the picture changes as you read. */
+.reader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(1.9rem, 6vw, 6.25rem);
+  padding: clamp(4.5rem, 8vw, 7.5rem) var(--pad) 0;
+}
+.reader-frame {
+  position: sticky;
+  top: calc(var(--head) + 4vh);
+  height: calc(100vh - var(--head) - 10vh);
+  align-self: start;
+  border-radius: 999px 999px 0.375rem 0.375rem;
+  outline: 1px solid rgb(179 135 58 / 0.6);
+  outline-offset: 9px;
+  overflow: hidden;
+  background: var(--color-cream-200);
+}
+.reader-frame img {
+  opacity: 0;
+  transform: scale(1.07);
+  transition:
+    opacity 0.9s,
+    transform 2.4s var(--ease-out);
+}
+.reader-frame img.is-on {
+  opacity: 1;
+  transform: none;
+}
+.reader-entry {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.8rem;
+  min-height: 60vh;
+  padding-block: clamp(1.75rem, 4vw, 3.5rem);
+  border-top: 1px solid rgb(138 97 29 / 0.28);
+  transition: opacity 0.7s;
+}
+.reader[data-live] .reader-entry {
+  opacity: 0.28;
+}
+.reader[data-live] .reader-entry[data-here] {
+  opacity: 1;
+}
+.reader-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-top: 0.7rem;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid currentColor;
+  transition:
+    gap 0.45s var(--ease-out),
+    color 0.3s;
+}
+.reader-link:hover {
+  gap: 1.3em;
+  color: var(--color-gold-600);
+}
+
+/* On a phone you swipe through arches, and the centred one lights up. */
+.arches {
+  display: none;
+}
+.arch-list {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0.9rem 19vw 1.6rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.arch-list::-webkit-scrollbar {
+  display: none;
+}
+.arch-card {
+  flex: 0 0 62vw;
+  scroll-snap-align: center;
+  transition: opacity 0.6s;
+}
+.arches[data-live] .arch-card:not([data-lit]) {
+  opacity: 0.55;
+}
+.arch-photo {
+  position: relative;
+  aspect-ratio: 3 / 4.4;
+  border-radius: 999px 999px 0.3rem 0.3rem;
+  outline: 1px solid rgb(179 135 58 / 0.6);
+  outline-offset: 6px;
+  overflow: hidden;
+}
+
+/* 4. The green dome rises, the light goes down, and the owner's words glow. */
+.dome {
+  position: relative;
+  z-index: 1;
+  margin-top: clamp(4.5rem, 8vw, 7.5rem);
+  padding: clamp(6.5rem, 13vw, 12rem) clamp(1.25rem, 6vw, 6.25rem) clamp(4.5rem, 8vw, 7.5rem);
+  border-radius: 50vw 50vw 0 0 / 15vw 15vw 0 0;
+  text-align: center;
+  color: var(--color-cream-50);
+  background: linear-gradient(
+    var(--color-forest-800) 0,
+    var(--color-forest-800) 22%,
+    #2a3820 60%,
+    var(--color-forest-950) 100%
+  );
+}
+.dome::before {
+  content: "";
+  position: absolute;
+  inset: -14px clamp(0px, 1vw, 14px) auto;
+  height: max(15vw, 5rem);
+  border: 1px solid rgb(179 135 58 / 0.8);
+  border-bottom: 0;
+  border-radius: 50vw 50vw 0 0 / 15vw 15vw 0 0;
+  pointer-events: none;
+}
+.dome-words {
+  max-width: 72rem;
+  margin-inline: auto;
+  font: 300 clamp(2rem, 4.5vw, 4.3rem) / 1.24 var(--font-display);
+}
+.dome-words button {
+  display: inline-block;
+  margin: 0.02em 0.34em;
+  cursor: pointer;
+  color: rgb(253 243 231 / 0.5);
+  transition:
+    color 0.5s,
+    text-shadow 0.5s;
+}
+.dome-words button:hover {
+  color: rgb(253 243 231 / 0.8);
+}
+.dome-words button[aria-pressed="true"] {
+  font-style: italic;
+  color: #ffeccb;
+  text-shadow: 0 0 34px rgb(255 186 96 / 0.8);
+}
+.dome-answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  margin-top: clamp(2.25rem, 4.6vw, 4rem);
+  text-align: left;
+}
+.orbit {
+  position: relative;
+  flex: none;
+  width: clamp(9.4rem, 17vw, 15rem);
+  aspect-ratio: 1;
+}
+.orbit svg {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  transform: rotate(-48deg);
+  overflow: visible;
+}
+.orbit-inner {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--color-forest-950);
+}
+.orbit-inner img {
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.orbit-inner img.is-on {
+  opacity: 1;
+}
+
+/* 5. Closing: a candlelit room, with the numbers to call. */
+.candle-room {
+  --x: 70%;
+  --y: 46%;
+  --flicker: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--color-forest-950);
+}
+.candle-shot {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 64%;
+  mask-image: linear-gradient(90deg, transparent 0, #000 42%);
+}
+.candle-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 28%;
+}
+.candle-dark {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle calc(46vmax * var(--flicker)) at var(--x) var(--y),
+    rgb(23 30 16 / 0) 0%,
+    rgb(23 30 16 / 0.2) 38%,
+    rgb(23 30 16 / 0.9) 100%
+  );
+}
+.candle-warm {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(
+    circle calc(30vmax * var(--flicker)) at var(--x) var(--y),
+    rgb(255 188 104 / 0.85),
+    rgb(255 188 104 / 0) 72%
+  );
+}
+.candle-copy {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 46rem);
+  padding: 3.5rem var(--pad);
+  color: var(--color-cream-50);
+}
+.candle-num {
+  display: block;
+  font: 300 clamp(3rem, 6.7vw, 6.4rem) / 1.14 var(--font-display);
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.01em;
+  border-bottom: 1px solid rgb(231 203 148 / 0.24);
+  transition:
+    color 0.4s,
+    padding 0.6s var(--ease-out),
+    text-shadow 0.4s;
+}
+.candle-num:hover {
+  padding-left: 0.12em;
+  color: var(--color-gold-300);
+  text-shadow: 0 0 30px rgb(255 186 96 / 0.5);
+}
+
+@media (width < 48rem) {
+  /* The closing room runs straight into the footer, over the space kept for the tab bar. */
+  .home {
+    margin-bottom: -4rem;
+  }
+  .ring-pin {
+    --r: 37vmin;
+    --zoom: 1.42;
+    --shift: 24%;
+  }
+  .ring-words {
+    font-size: 15.2vw;
+  }
+  /* Clear of the bottom tab bar. */
+  .ring-cta {
+    bottom: 6rem;
+  }
+  .ring-hint {
+    bottom: 5.5rem;
+  }
+  .gold-line,
+  .reader {
+    display: none;
+  }
+  .arches {
+    display: block;
+    padding-top: 4rem;
+  }
+  .promise-words {
+    font-size: 16vw;
+  }
+  .promise-pill {
+    width: calc(1.05em * var(--open));
+  }
+  .promise-pill.is-wide {
+    width: calc(1.75em * var(--open));
+  }
+  .promise-foot {
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+  .dome-words {
+    font-size: 7.4vw;
+    line-height: 1.42;
+  }
+  .dome-answer {
+    flex-direction: column;
+    text-align: center;
+  }
+  .candle-room {
+    --x: 50%;
+    --y: 26%;
+    align-items: flex-end;
+  }
+  .candle-shot {
+    inset: 0 0 auto;
+    width: 100%;
+    height: 60%;
+    mask-image: linear-gradient(#000 50%, transparent);
+  }
+  .candle-shot img {
+    object-position: 50% 70%;
+  }
+  .candle-copy {
+    padding: 50vh 1.25rem 3.5rem;
+  }
+  .candle-num {
+    font-size: 14vw;
+  }
 }
 
 /* ---------------------------------------------------------------------------

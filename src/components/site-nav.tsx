@@ -8,7 +8,7 @@ import { telHref } from "@/lib/contact";
 const LINKS = [
   { href: "/#treatments", label: "Treatments" },
   { href: "/about", label: "About" },
-  { href: "/location", label: "Location" },
+  { href: "/location", label: "Contact" },
   { href: "/my-booking", label: "My booking" },
 ];
 
@@ -19,23 +19,19 @@ export function HeaderNav() {
 /** The header links without active-state highlighting, for use as a loading fallback. */
 export function HeaderLinks({ pathname = "" }: { pathname?: string }) {
   return (
-    <nav className="flex items-center gap-1 text-sm">
+    <nav className="hidden items-center justify-end gap-5 text-xs font-medium tracking-[0.14em] uppercase md:flex xl:justify-start xl:gap-7">
       {LINKS.map((l) => (
         <Link
           key={l.href}
           href={l.href}
           aria-current={pathname === l.href ? "page" : undefined}
-          className={`hidden rounded-full px-3 py-2 md:inline ${
-            pathname === l.href ? "bg-forest-50 text-forest-900" : "text-forest-800 hover:text-gold-600"
+          className={`border-b py-1 transition-colors duration-300 hover:text-gold-500 ${
+            pathname === l.href ? "border-gold-500" : "border-transparent"
           }`}
         >
           {l.label}
         </Link>
       ))}
-      <Link href="/book" className="btn-primary btn-sm ml-2">
-        <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-        Book now
-      </Link>
     </nav>
   );
 }

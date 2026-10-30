@@ -17,6 +17,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
         <Field label="Spa name" name="spa_name" defaultValue={settings.spa_name} required />
         <Field label="Tagline" name="tagline" defaultValue={settings.tagline} />
         <Field label="Phone" name="phone" type="tel" defaultValue={settings.phone} />
+        <Field label="Second phone" name="phone_alt" type="tel" defaultValue={settings.phone_alt} />
         <Field label="Email" name="email" type="email" defaultValue={settings.email} />
         <Field
           label="WhatsApp number"
@@ -36,6 +37,22 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             defaultValue={settings.map_query}
           />
         </div>
+        <Field
+          label="Instagram page"
+          hint="Full link. Leave empty to hide it from the site."
+          name="instagram"
+          type="url"
+          placeholder="https://www.instagram.com/..."
+          defaultValue={settings.instagram}
+        />
+        <Field
+          label="TikTok page"
+          hint="Full link. Leave empty to hide it from the site."
+          name="tiktok"
+          type="url"
+          placeholder="https://www.tiktok.com/@..."
+          defaultValue={settings.tiktok}
+        />
         <div className="sm:col-span-2">
           <label className="label" htmlFor="about">
             About us story
@@ -72,7 +89,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
         </div>
         <Field
           label="Guests at the same time"
-          hint="Treatment rooms in use at once. Elara has 1 private treatment room (1 guest at a time)."
+          hint="How many guests can be booked for the same hour. Elara has one room with two beds, so 2."
           name="capacity"
           type="number"
           min={1}

@@ -1,25 +1,26 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { Reveal } from "@/components/motion";
-import { Car, Clock, Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Navigation } from "lucide-react";
+import { SocialLinks } from "@/components/social-links";
+import { BRAND } from "@/lib/brand";
 import { getSettings } from "@/lib/data";
 import { mapQuery, mapsDirectionsHref, mapsEmbedSrc, telHref, whatsappHref } from "@/lib/contact";
-import { formatHour } from "@/lib/time";
 
 export const metadata: Metadata = {
-  title: "Location & hours",
-  description: "How to find Elara Spa, opening hours and how to reach us.",
+  title: "Contact",
+  description: `How to reach ${BRAND.name}.`,
 };
 
 export default function LocationPage() {
   return (
     <>
-      <section className="bg-forest-950 text-cream-50">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-          <p className="eyebrow rise-in text-gold-300">Visit us</p>
-          <h1 className="rise-in mt-3 font-display text-5xl [animation-delay:120ms] sm:text-6xl">
-            Location &amp; hours
-          </h1>
-        </div>
+      <section className="mx-auto max-w-6xl px-5 pt-14 sm:pt-20">
+        <p className="eyebrow rise-in">Contact</p>
+        <h1 className="rise-in mt-3 font-display text-6xl font-light text-forest-800 [animation-delay:120ms] sm:text-8xl">
+          Find <em className="text-gold-600">us</em>
+        </h1>
       </section>
       <Reveal fallback={<div className="mx-auto my-12 h-[32rem] max-w-6xl skeleton rounded-2xl" />}>
         <Details />
@@ -33,53 +34,43 @@ async function Details() {
   const query = mapQuery(s);
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 lg:grid-cols-[1fr_22rem]">
-      <div className="card overflow-hidden">
-        <iframe
-          title={`Map showing ${s.spa_name}`}
-          src={mapsEmbedSrc(query)}
-          className="h-80 w-full border-0 sm:h-[30rem]"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-        />
-      </div>
-
-      <div className="space-y-4">
-        <a href={mapsDirectionsHref(query)} target="_blank" rel="noopener noreferrer" className="btn-primary w-full py-4 text-base">
-          <Navigation className="h-5 w-5" aria-hidden="true" />
-          Get directions
-        </a>
-        <div className="grid grid-cols-2 gap-3">
-          {s.phone && (
-            <a href={telHref(s.phone)} className="btn-outline flex-col gap-1 rounded-2xl py-4">
-              <Phone className="h-6 w-6" aria-hidden="true" />
-              Call
-            </a>
-          )}
-          {s.whatsapp && (
-            <a
-              href={whatsappHref(s.whatsapp, "Hello Elara, I need directions to the spa.")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn flex-col gap-1 rounded-2xl border border-[#1f8f4e]/30 py-4 text-[#17703d] hover:bg-[#1f8f4e]/5"
-            >
-              <MessageCircle className="h-6 w-6" aria-hidden="true" />
-              WhatsApp
-            </a>
-          )}
+    <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-12 sm:py-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+      {s.address ? (
+        <div className="card overflow-hidden">
+          <iframe
+            title={`Map showing ${s.spa_name}`}
+            src={mapsEmbedSrc(query)}
+            className="h-80 w-full border-0 sm:h-[30rem]"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
         </div>
+      ) : (
+        <div className="arch relative mx-auto aspect-[3/4] w-full max-w-sm overflow-hidden lg:max-w-none">
+          <Image src="/images/candles-towels.jpg" alt="Lit candles beside rolled towels" fill sizes="(min-width: 1024px) 40vw, 90vw" className="object-cover" />
+        </div>
+      )}
 
-        <dl className="card divide-y divide-cream-200 text-sm">
-          <Row icon={MapPin} label="Address">{s.address || "Address coming soon"}</Row>
-          <Row icon={Clock} label="Opening hours">
-            Every day, {formatHour(s.open_hour)} – {formatHour(s.close_hour)}
-            <span className="mt-1 block text-stone-500">Last appointment starts at {formatHour(s.close_hour - 1)}</span>
-          </Row>
-          {s.phone && (
-            <Row icon={Phone} label="Phone">
-              <a href={telHref(s.phone)} className="hover:text-gold-600">
-                {s.phone}
-              </a>
+      <div>
+        <p className="eyebrow mb-3">Call us</p>
+        {[s.phone, s.phone_alt].filter(Boolean).map((phone) => (
+          <a
+            key={phone}
+            href={telHref(phone)}
+            className="block border-b border-gold-500/30 font-display text-5xl leading-tight font-light text-forest-800 transition-colors duration-300 hover:text-gold-600 sm:text-7xl"
+          >
+            {phone}
+          </a>
+        ))}
+
+        <dl className="mt-8 space-y-5 text-sm">
+          {s.address ? (
+            <Row icon={MapPin} label="Address">
+              {s.address}
+            </Row>
+          ) : (
+            <Row icon={MapPin} label="Directions">
+              Please call us and we&apos;ll guide you.
             </Row>
           )}
           {s.email && (
@@ -89,10 +80,32 @@ async function Details() {
               </a>
             </Row>
           )}
-          <Row icon={Car} label="Getting here">
-            Free parking is available on site. Please arrive 10 minutes before your appointment.
-          </Row>
         </dl>
+
+        <SocialLinks settings={s} className="mt-8 eyebrow" linkClassName="hover:text-forest-800" />
+
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/book" className="btn-lux">
+            Book an appointment
+          </Link>
+          {s.address && (
+            <a href={mapsDirectionsHref(query)} target="_blank" rel="noopener noreferrer" className="btn-outline">
+              <Navigation className="h-5 w-5" aria-hidden="true" />
+              Get directions
+            </a>
+          )}
+          {s.whatsapp && (
+            <a
+              href={whatsappHref(s.whatsapp, "Hello Elara, I need directions to the spa.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn border border-[#1f8f4e]/30 text-[#17703d] hover:bg-[#1f8f4e]/5"
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              WhatsApp
+            </a>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -108,7 +121,7 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex gap-4 p-5">
+    <div className="flex gap-4">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest-100 text-forest-700">
         <Icon className="h-5 w-5" />
       </span>

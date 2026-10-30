@@ -6,6 +6,7 @@ export type Settings = {
   spa_name: string;
   tagline: string;
   phone: string;
+  phone_alt: string;
   email: string;
   address: string;
   open_hour: number;
@@ -17,6 +18,8 @@ export type Settings = {
   whatsapp: string;
   about: string;
   map_query: string;
+  instagram: string;
+  tiktok: string;
 };
 
 export type Service = {
@@ -43,7 +46,20 @@ export type Booking = {
   room: number;
   status: BookingStatus;
   checked_in_at?: string | null;
+  acknowledged_at?: string | null;
+  reminded_at?: string | null;
   source: "online" | "staff";
+  created_at: string;
+};
+
+export type RequestKind = "cancel" | "change";
+
+export type BookingRequest = {
+  id: string;
+  booking_id: string;
+  kind: RequestKind;
+  message: string | null;
+  status: "open" | "done" | "declined";
   created_at: string;
 };
 
