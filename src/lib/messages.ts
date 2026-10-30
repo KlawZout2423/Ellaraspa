@@ -29,7 +29,7 @@ export function confirmationMessage(d: Details): string {
 
 export function reminderMessage(d: Details): string {
   return lines(
-    `Hello ${firstName(d.customerName)}, a reminder of your appointment tomorrow at ${d.spaName}.`,
+    `Hello ${firstName(d.customerName)}, a reminder of your appointment at ${d.spaName}.`,
     `Treatment: ${d.serviceName}`,
     `When: ${d.when}`,
     where(d.address),

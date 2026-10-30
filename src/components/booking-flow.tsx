@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Check, Loader2 } from "lucide-react";
@@ -73,18 +73,22 @@ export function BookingFlow(props: Props) {
     );
   }
 
+  const loadForDate = useEffectEvent(loadSlots);
+
+  // Quietly drops hours that pass or fill up while the page is open.
+  const refreshQuietly = useEffectEvent((forDate: string) => {
+    if (document.hidden) return;
+    const id = requestId.current;
+    getAvailability(forDate)
+      .then((res) => {
+        if (res.ok && id === requestId.current) showSlots(res.slots);
+      })
+      .catch(() => {});
+  });
+
   useEffect(() => {
-    loadSlots(date);
-    // Quietly drop hours that pass or fill up while the page is open.
-    const timer = setInterval(() => {
-      if (document.hidden) return;
-      const id = requestId.current;
-      getAvailability(date)
-        .then((res) => {
-          if (res.ok && id === requestId.current) showSlots(res.slots);
-        })
-        .catch(() => {});
-    }, 60_000);
+    loadForDate(date);
+    const timer = setInterval(() => refreshQuietly(date), 60_000);
     return () => clearInterval(timer);
   }, [date]);
 
