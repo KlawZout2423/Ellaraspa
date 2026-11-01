@@ -22,12 +22,12 @@ export function BookingSide({
   onChange: () => void;
 }) {
   return (
-    <aside className="relative isolate hidden min-h-[36rem] flex-col justify-between gap-8 overflow-hidden p-8 text-cream-50 lg:flex">
+    <aside className="relative isolate hidden min-h-[36rem] flex-col justify-between gap-8 overflow-hidden p-8 xl:p-12 lg:sticky lg:top-(--head) lg:h-[calc(100vh-var(--head))] lg:self-start text-cream-50 lg:flex">
       <Image
         src={service ? serviceImage(service.name) : "/images/candles-towels.jpg"}
         alt=""
         fill
-        sizes="24rem"
+        sizes="(min-width: 1024px) 32vw, 1px"
         className="-z-10 object-cover"
       />
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-forest-950/25 via-forest-950/50 to-forest-950/95" />

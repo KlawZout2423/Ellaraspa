@@ -158,7 +158,7 @@ export function BookingWizard(props: Props) {
   const dayLabel = date === today ? "Today" : short(date);
 
   return (
-    <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:overflow-hidden lg:rounded-3xl lg:border lg:border-cream-200 lg:bg-white lg:shadow-xl lg:shadow-forest-900/10">
+    <div className="lg:grid lg:min-h-[calc(100vh-var(--head))] lg:grid-cols-[minmax(24rem,32vw)_minmax(0,1fr)]">
       <BookingSide
         service={shown === 1 ? undefined : service}
         currency={currency}
@@ -167,7 +167,8 @@ export function BookingWizard(props: Props) {
         phones={phones}
         onChange={() => go(1)}
       />
-      <div className="lg:p-10">
+      <div className="lg:p-12 xl:p-16">
+      <div className="lg:max-w-5xl">
       <p className="sr-only" aria-live="polite">
         Step {shown} of 3: {STEP_LABELS[shown - 1]}
       </p>
@@ -187,7 +188,7 @@ export function BookingWizard(props: Props) {
             {services.length === 0 ? (
               <p className="text-sm text-stone-600">No treatments are available right now.</p>
             ) : (
-              <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+              <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
                 {services.map((s, idx) => (
                   <div key={s.id} className="space-y-2">
                   <button
@@ -297,7 +298,7 @@ export function BookingWizard(props: Props) {
             ) : (
               <div
                 key={date}
-                className={`stagger grid grid-cols-3 gap-2 lg:grid-cols-5 transition-opacity duration-300 ${loading ? "opacity-40" : ""}`}
+                className={`stagger grid grid-cols-3 gap-2 lg:grid-cols-5 xl:grid-cols-6 transition-opacity duration-300 ${loading ? "opacity-40" : ""}`}
               >
                 {openSlots.map((s, i) => (
                   <button
@@ -442,6 +443,7 @@ export function BookingWizard(props: Props) {
         )}
       </div>
       </div>
+      </div>
     </div>
   );
 }
@@ -476,7 +478,7 @@ function Progress({ step, onBack }: { step: Step; onBack: (s: Step) => void }) {
 
 function Heading({ ref, children }: { ref: React.Ref<HTMLHeadingElement>; children: React.ReactNode }) {
   return (
-    <h1 ref={ref} tabIndex={-1} className="font-display text-4xl leading-tight font-light text-forest-900 outline-none sm:text-5xl">
+    <h1 ref={ref} tabIndex={-1} className="font-display text-4xl leading-tight font-light text-forest-900 outline-none sm:text-5xl lg:text-6xl">
       {children}
     </h1>
   );
