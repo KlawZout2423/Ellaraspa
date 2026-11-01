@@ -10,10 +10,12 @@ export function watchScroll(draw: () => void) {
     });
   };
   window.addEventListener("scroll", request, { passive: true });
+  window.addEventListener("touchmove", request, { passive: true });
   window.addEventListener("resize", request);
   draw();
   return () => {
     window.removeEventListener("scroll", request);
+    window.removeEventListener("touchmove", request);
     window.removeEventListener("resize", request);
   };
 }

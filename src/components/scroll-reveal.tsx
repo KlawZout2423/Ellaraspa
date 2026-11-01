@@ -2,27 +2,15 @@
 
 import { useEffect } from "react";
 
-function isHydrated(el: Element): boolean {
-  for (const key in el) {
-    if (key.startsWith("__reactFiber$") || key.startsWith("__reactProps$")) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function revealWhenHydrated(el: Element, tries = 0) {
-  if (isHydrated(el) || tries > 40) {
+function revealElement(el: Element) {
+  requestAnimationFrame(() => {
     el.classList.add("in");
-  } else {
-    setTimeout(() => revealWhenHydrated(el, tries + 1), 40);
-  }
+  });
 }
 
 /**
  * Adds `.in` to every `.reveal` element as it scrolls into view, including ones
- * that stream in later. Waits for React hydration on each node before mutating
- * `classList` so streamed `<Suspense>` boundaries never trigger a hydration mismatch.
+ * that stream in later.
  */
 export function ScrollReveal() {
   useEffect(() => {
@@ -33,7 +21,7 @@ export function ScrollReveal() {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           io.unobserve(entry.target);
-          revealWhenHydrated(entry.target);
+          revealElement(entry.target);
         }
       },
       { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },

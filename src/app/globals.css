@@ -149,10 +149,6 @@ body {
    Home page: the journey from daylight to candlelight
 --------------------------------------------------------------------------- */
 
-.home {
-  overflow-x: clip;
-}
-
 /* 1. The ring from the logo opens up into the spa. */
 .ring-stage {
   height: 240vh;
@@ -170,6 +166,8 @@ body {
   height: calc(100vh - var(--head));
   height: calc(100svh - var(--head));
   overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 .ring-words {
   position: absolute;
@@ -192,7 +190,12 @@ body {
 .ring-photo {
   position: absolute;
   inset: 0;
+  -webkit-clip-path: circle(var(--r) at 50% 50%);
   clip-path: circle(var(--r) at 50% 50%);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  will-change: clip-path;
 }
 .ring-photo img {
   width: 100%;
@@ -264,6 +267,7 @@ html:not([data-motion]) .ring-cta {
 /* The gold line through the logo's name, drawn down the page. */
 .journey {
   position: relative;
+  overflow-x: clip;
 }
 .gold-line {
   position: absolute;
