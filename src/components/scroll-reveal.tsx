@@ -51,5 +51,8 @@ export function ScrollReveal() {
   return null;
 }
 
-/** Runs before first paint: opts in to motion unless the visitor prefers less of it. */
-export const MOTION_SCRIPT = `try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-motion","")}catch(e){}`;
+/**
+ * Runs before first paint and always opts in to motion. Phones in battery saver or with "remove animations"
+ * report reduced motion, and the site used to go completely still for them, which the owner does not want.
+ */
+export const MOTION_SCRIPT = `try{document.documentElement.setAttribute("data-motion","")}catch(e){}`;

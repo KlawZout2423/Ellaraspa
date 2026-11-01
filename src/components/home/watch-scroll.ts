@@ -20,7 +20,7 @@ export function watchScroll(draw: () => void) {
   };
 }
 
-/** Off when the visitor prefers reduced motion (see MOTION_SCRIPT). */
+/** True once the head script has opted in to motion (see MOTION_SCRIPT). */
 export function motionAllowed() {
   return document.documentElement.hasAttribute("data-motion");
 }

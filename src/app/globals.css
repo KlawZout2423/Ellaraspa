@@ -661,7 +661,8 @@ html:not([data-motion]) .ring-cta {
 /* ---------------------------------------------------------------------------
    Motion
    Everything below only runs when html[data-motion] is set, which a tiny head
-   script does unless the visitor prefers reduced motion.
+   script always does (phones in battery saver report reduced motion, and the
+   site must still move for them).
 --------------------------------------------------------------------------- */
 
 @keyframes rise {
@@ -990,11 +991,3 @@ html[data-motion] .ring::after {
     420ms var(--ease-in-out) both vt-slide;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(*),
-  ::view-transition-new(*),
-  ::view-transition-group(*) {
-    animation-duration: 0s !important;
-    animation-delay: 0s !important;
-  }
-}
