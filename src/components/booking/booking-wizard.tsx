@@ -15,6 +15,7 @@ import { addDays, formatDate, formatTime } from "@/lib/time";
 import type { Service } from "@/lib/types";
 import { BookingSide } from "./booking-side";
 import { CallCard, HelpPill } from "./call-buttons";
+import { TermsDialog } from "./terms-dialog";
 import { TreatmentStrip } from "./treatment-strip";
 import { useAvailability } from "./use-availability";
 
@@ -46,6 +47,7 @@ export function BookingWizard(props: Props) {
   const { slots, openSlots, loading, error: slotError, startAt, setStartAt, reload } = useAvailability(date);
   const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "" });
   const [agreed, setAgreed] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [soon, setSoon] = useState("");
   const [submitting, startSubmitting] = useTransition();
@@ -159,6 +161,14 @@ export function BookingWizard(props: Props) {
 
   return (
     <div className="lg:grid lg:min-h-[calc(100vh-var(--head))] lg:grid-cols-[minmax(24rem,32vw)_minmax(0,1fr)]">
+      <TermsDialog
+        open={termsOpen}
+        onClose={() => setTermsOpen(false)}
+        onAgree={() => {
+          setAgreed(true);
+          setTermsOpen(false);
+        }}
+      />
       <BookingSide
         service={shown === 1 ? undefined : service}
         currency={currency}
@@ -411,7 +421,14 @@ export function BookingWizard(props: Props) {
                   <li key={rule}>{rule}</li>
                 ))}
               </ul>
-              <a href="/terms" target="_blank" rel="noopener" className="mt-3 inline-block text-sm text-gold-600 underline">
+              <a
+                href="/terms"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setTermsOpen(true);
+                }}
+                className="mt-3 inline-block min-h-8 text-sm text-gold-600 underline"
+              >
                 Read the full Terms &amp; Conditions
               </a>
             </section>
