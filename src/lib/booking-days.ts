@@ -1,0 +1,19 @@
+import { addDays, formatDate } from "./time";
+import type { Slot } from "./types";
+
+export type DayOption = { date: string; weekday: string; day: string; month: string };
+
+/** The days after today a guest can pick under "Other days", never past max_days_ahead. */
+export function dayOptions(today: string, maxDaysAhead: number, timeZone: string, count = 14): DayOption[] {
+  const total = Math.max(0, Math.min(count, maxDaysAhead));
+  return Array.from({ length: total }, (_, i) => {
+    const date = addDays(today, i + 1);
+    const [weekday, day, month] = formatDate(date, timeZone, "short").replace(",", "").split(" ");
+    return { date, weekday: i === 0 ? "Tomorrow" : weekday, day, month };
+  });
+}
+
+/** True when at least one time can still be booked. */
+export function hasFreeTimes(slots: readonly Slot[] | null): boolean {
+  return !!slots?.some((s) => s.remaining > 0);
+}
