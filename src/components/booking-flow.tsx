@@ -1,109 +1,54 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { useState, useTransition } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import {
-  createPublicBooking,
-  createStaffBooking,
-  getAvailability,
-} from "@/lib/booking-actions";
+import { createStaffBooking } from "@/lib/booking-actions";
 import { formatPrice } from "@/lib/format";
-import { serviceImage } from "@/lib/service-images";
 import { addDays, formatDate, formatTime } from "@/lib/time";
-import type { Service, Slot } from "@/lib/types";
+import type { Service } from "@/lib/types";
+import { useAvailability } from "./booking/use-availability";
 
 type Props = {
-  mode: "public" | "staff";
   services: Service[];
   timezone: string;
   currency: string;
   today: string;
   maxDaysAhead: number;
-  initialServiceId?: string;
   initialDate?: string;
   initialStart?: string;
 };
 
+/** The staff form for walk-ins and phone bookings: every step on one page. */
 export function BookingFlow(props: Props) {
-  const { mode, services, timezone, currency, today, maxDaysAhead } = props;
+  const { services, timezone, currency, today, maxDaysAhead } = props;
   const router = useRouter();
 
-  const [serviceId, setServiceId] = useState(
-    services.some((s) => s.id === props.initialServiceId) ? props.initialServiceId! : "",
-  );
+  const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState(props.initialDate ?? today);
-  const [slots, setSlots] = useState<Slot[] | null>(null);
-  const [slotError, setSlotError] = useState("");
-  const [startAt, setStartAt] = useState(props.initialStart ?? "");
-  const [loadingSlots, startLoadingSlots] = useTransition();
+  const { openSlots, loading: loadingSlots, error: slotError, slots, startAt, setStartAt, reload } = useAvailability(
+    date,
+    props.initialStart,
+  );
   const [submitting, startSubmitting] = useTransition();
   const [error, setError] = useState("");
   const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "" });
-  const requestId = useRef(0);
 
   const service = services.find((s) => s.id === serviceId);
   const lastDate = addDays(today, maxDaysAhead);
   const quickDates = Array.from({ length: 14 }, (_, i) => addDays(today, i));
 
-  // Reloads the times for a date, keeping the chosen time only if it is still free.
-  function loadSlots(forDate: string) {
-    const id = ++requestId.current;
-    startLoadingSlots(async () => {
-      const res = await getAvailability(forDate);
-      if (id !== requestId.current) return;
-      if (res.ok) {
-        showSlots(res.slots);
-      } else {
-        setSlots([]);
-        setSlotError(res.error);
-      }
-    });
-  }
-
-  function showSlots(found: Slot[]) {
-    const now = Date.now();
-    const futureSlots = found.filter((s) => new Date(s.start).getTime() > now);
-    setSlots(futureSlots);
-    setSlotError("");
-    setStartAt((current) =>
-      futureSlots.some((s) => s.start === current && s.remaining > 0) ? current : "",
-    );
-  }
-
-  const loadForDate = useEffectEvent(loadSlots);
-
-  // Quietly drops hours that pass or fill up while the page is open.
-  const refreshQuietly = useEffectEvent((forDate: string) => {
-    if (document.hidden) return;
-    const id = requestId.current;
-    getAvailability(forDate)
-      .then((res) => {
-        if (res.ok && id === requestId.current) showSlots(res.slots);
-      })
-      .catch(() => {});
-  });
-
-  useEffect(() => {
-    loadForDate(date);
-    const timer = setInterval(() => refreshQuietly(date), 60_000);
-    return () => clearInterval(timer);
-  }, [date]);
-
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     startSubmitting(async () => {
-      const input = { serviceId, startAt, ...form };
-      const res = mode === "staff" ? await createStaffBooking(input) : await createPublicBooking(input);
+      const res = await createStaffBooking({ serviceId, startAt, ...form });
       if (res.ok) {
-        router.push(mode === "staff" ? `/dashboard/bookings/${res.id}` : `/book/${res.reference}`);
+        router.push(`/dashboard/bookings/${res.id}`);
         return;
       }
       setError(res.error);
-      if (res.slotTaken) loadSlots(date);
+      if (res.slotTaken) reload();
     });
   }
 
@@ -117,18 +62,17 @@ export function BookingFlow(props: Props) {
     });
   }
 
-  const openSlots = (slots ?? []).filter((s) => s.remaining > 0);
   const ready = service && startAt && form.name.trim() && form.phone.trim();
 
   return (
     <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div className="min-w-0 space-y-10">
-        <Step n={1} done={!!service} title={mode === "staff" ? "Treatment" : "Choose your treatment"}>
+        <Step n={1} done={!!service} title="Treatment">
           {services.length === 0 ? (
             <p className="text-sm text-stone-600">No treatments are available right now.</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              {services.map((s, idx) => (
+              {services.map((s) => (
                 <label
                   key={s.id}
                   className={`group relative flex cursor-pointer gap-4 rounded-2xl border p-3 transition duration-300 ease-soft active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400 ${
@@ -148,18 +92,6 @@ export function BookingFlow(props: Props) {
                     }}
                     className="sr-only"
                   />
-                  {mode === "public" && (
-                    <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl">
-                      <Image
-                        src={serviceImage(s.name)}
-                        alt=""
-                        fill
-                        loading={idx < 2 ? "eager" : "lazy"}
-                        sizes="6rem"
-                        className="object-cover transition duration-700 ease-soft group-hover:scale-110"
-                      />
-                    </span>
-                  )}
                   <span className="flex min-w-0 flex-1 flex-col py-1">
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="font-display text-xl leading-tight text-forest-900">{s.name}</span>
@@ -167,9 +99,6 @@ export function BookingFlow(props: Props) {
                         {formatPrice(s.price, currency)}
                       </span>
                     </span>
-                    {mode === "public" && (
-                      <span className="mt-1 line-clamp-2 text-sm text-stone-600">{s.description}</span>
-                    )}
                     <span className="mt-auto pt-1 text-xs text-stone-500">60 minutes</span>
                   </span>
                   {s.id === serviceId && (
@@ -256,9 +185,7 @@ export function BookingFlow(props: Props) {
                   <span className={s.start === startAt ? "pop inline-block" : "inline-block"}>
                     {formatTime(s.start, timezone)}
                   </span>
-                  {mode === "staff" && (
-                    <span className="block text-[10px] opacity-70">{s.remaining} free</span>
-                  )}
+                  <span className="block text-[10px] opacity-70">{s.remaining} free</span>
                 </button>
               ))}
             </div>
@@ -268,12 +195,12 @@ export function BookingFlow(props: Props) {
         <Step
           n={4}
           done={form.name.trim().length >= 2 && form.phone.replace(/\D/g, "").length >= 7}
-          title={mode === "staff" ? "Customer details" : "Your details"}
+          title="Customer details"
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="name">
-                Full name
+                Name
               </label>
               <input
                 id="name"
@@ -320,7 +247,7 @@ export function BookingFlow(props: Props) {
                 id="notes"
                 className="field min-h-20"
                 maxLength={500}
-                placeholder={mode === "staff" ? "Preferences, allergies…" : "Anything we should know? Allergies, pressure preference…"}
+                placeholder="Preferences, allergies…"
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
@@ -330,38 +257,23 @@ export function BookingFlow(props: Props) {
       </div>
 
       <aside className="card sticky top-24 overflow-hidden">
-        {service && mode === "public" && (
-          <div key={service.id} className="value-in relative h-32 overflow-hidden">
-            <Image src={serviceImage(service.name)} alt="" fill sizes="20rem" className="zoom-in object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-white to-transparent" />
-          </div>
-        )}
         <div className="p-6">
-        <p className="eyebrow">Your booking</p>
-        <dl className="mt-4 space-y-3 text-sm">
-          <Row label="Treatment" value={service?.name} />
-          <Row label="Date" value={startAt ? formatDate(startAt, timezone) : undefined} />
-          <Row label="Time" value={startAt ? `${formatTime(startAt, timezone)} · 60 min` : undefined} />
-          <Row label="Price" value={service ? formatPrice(service.price, currency) : undefined} />
-        </dl>
-        {mode === "public" && (
-          <p className="mt-4 text-xs text-stone-500">
-            Payment is taken at the spa after your treatment. By booking you agree to our{" "}
-            <Link href="/privacy" className="underline">
-              privacy notice
-            </Link>
-            .
-          </p>
-        )}
-        {error && (
-          <p key={error} role="alert" className="value-in mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="btn-primary mt-5 w-full" disabled={!ready || submitting}>
-          {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          {submitting ? "Booking…" : mode === "staff" ? "Create booking" : "Confirm booking"}
-        </button>
+          <p className="eyebrow">Your booking</p>
+          <dl className="mt-4 space-y-3 text-sm">
+            <Row label="Treatment" value={service?.name} />
+            <Row label="Date" value={startAt ? formatDate(startAt, timezone) : undefined} />
+            <Row label="Time" value={startAt ? `${formatTime(startAt, timezone)} · 60 min` : undefined} />
+            <Row label="Price" value={service ? formatPrice(service.price, currency) : undefined} />
+          </dl>
+          {error && (
+            <p key={error} role="alert" className="value-in mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="btn-primary mt-5 w-full" disabled={!ready || submitting}>
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {submitting ? "Booking…" : "Create booking"}
+          </button>
         </div>
       </aside>
     </form>

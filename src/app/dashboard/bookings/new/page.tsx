@@ -31,7 +31,6 @@ async function Flow({ searchParams }: Pick<PageProps<"/dashboard/bookings/new">,
   const today = todayIn(settings.timezone);
   return (
     <BookingFlow
-      mode="staff"
       services={services}
       timezone={settings.timezone}
       currency={settings.currency}
