@@ -136,7 +136,7 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
       )}
 
       <section className="rise-in rounded-2xl bg-cream-100 p-6 [animation-delay:250ms]">
-        <h2 className="font-display text-xl text-forest-900">Need to change or cancel?</h2>
+        <h2 className="font-display text-xl text-forest-900">Need to rebook?</h2>
         {openRequest ? (
           <p className="mt-3 rounded-xl bg-white p-4 text-sm text-forest-900">
             We&apos;ve received your request to {openRequest === "cancel" ? "cancel" : "change"} this booking and will
@@ -144,7 +144,9 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
           </p>
         ) : canRequest ? (
           <>
-            <p className="mt-1 mb-4 text-sm text-stone-600">Send us a request here, or contact us directly.</p>
+            <p className="mt-1 mb-4 text-sm text-stone-600">
+              Booked sessions can be rebooked but are not refundable. Send us a request here, or contact us directly.
+            </p>
             <RequestForm reference={booking.reference} />
           </>
         ) : (

@@ -94,6 +94,12 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
             }
           />
           {booking.customer_email && <Item label="Email" value={booking.customer_email} />}
+          {booking.terms_version && booking.terms_accepted_at && (
+            <Item
+              label="Agreed to terms"
+              value={`${booking.terms_version} · ${formatDate(booking.terms_accepted_at, tz)} ${formatTime(booking.terms_accepted_at, tz)}`}
+            />
+          )}
           {booking.notes && <Item label="Notes" value={<span className="whitespace-pre-line">{booking.notes}</span>} />}
         </dl>
 

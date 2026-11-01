@@ -48,6 +48,8 @@ export type Booking = {
   checked_in_at?: string | null;
   acknowledged_at?: string | null;
   reminded_at?: string | null;
+  terms_accepted_at?: string | null;
+  terms_version?: string | null;
   source: "online" | "staff";
   created_at: string;
 };

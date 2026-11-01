@@ -95,3 +95,11 @@ test("Terms page is linked from the footer and listed in the sitemap", () => {
   assert.ok(layout.includes('href="/terms"'), "Footer must link to /terms");
   assert.ok(sitemap.includes('"/terms"'), "Sitemap must list /terms");
 });
+
+test("Confirmation page follows the rebook policy and the dashboard shows the agreement", () => {
+  const confirm = fs.readFileSync(path.resolve(process.cwd(), "src/app/(site)/book/[reference]/page.tsx"), "utf8");
+  const detail = fs.readFileSync(path.resolve(process.cwd(), "src/app/dashboard/bookings/[id]/page.tsx"), "utf8");
+  assert.ok(confirm.includes("Need to rebook?"));
+  assert.ok(confirm.includes("Booked sessions can be rebooked but are not refundable."));
+  assert.ok(detail.includes("Agreed to terms"));
+});
