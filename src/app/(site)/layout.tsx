@@ -69,6 +69,10 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
             Privacy
           </Link>{" "}
           ·{" "}
+          <Link href="/terms" className="hover:text-gold-300">
+            Terms
+          </Link>{" "}
+          ·{" "}
           <Link href="/login" className="hover:text-gold-300">
             Staff login
           </Link>

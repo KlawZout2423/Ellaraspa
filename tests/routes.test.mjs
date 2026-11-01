@@ -11,6 +11,7 @@ const REQUIRED_ROUTES = [
   "src/app/(site)/book/page.tsx",
   "src/app/(site)/book/[reference]/page.tsx",
   "src/app/(site)/my-booking/page.tsx",
+  "src/app/(site)/terms/page.tsx",
 
   // Staff authentication
   "src/app/login/page.tsx",
@@ -86,4 +87,11 @@ test("Server action - public bookings validate the terms tick and record the ver
   assert.ok(actions.includes("p_terms_version"), "The terms version must be passed to create_booking");
   assert.ok(actions.includes("TERMS_VERSION"), "The current terms version must come from src/lib/terms.ts");
   assert.ok(!actions.includes("z.object("), "The booking schema lives in src/lib/booking-rules.ts");
+});
+
+test("Terms page is linked from the footer and listed in the sitemap", () => {
+  const layout = fs.readFileSync(path.resolve(process.cwd(), "src/app/(site)/layout.tsx"), "utf8");
+  const sitemap = fs.readFileSync(path.resolve(process.cwd(), "src/app/sitemap.ts"), "utf8");
+  assert.ok(layout.includes('href="/terms"'), "Footer must link to /terms");
+  assert.ok(sitemap.includes('"/terms"'), "Sitemap must list /terms");
 });
