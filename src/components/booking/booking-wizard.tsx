@@ -13,6 +13,7 @@ import { serviceImage } from "@/lib/service-images";
 import { HOUSE_RULES } from "@/lib/terms";
 import { addDays, formatDate, formatTime } from "@/lib/time";
 import type { Service } from "@/lib/types";
+import { BookingSide } from "./booking-side";
 import { CallCard, HelpPill } from "./call-buttons";
 import { TreatmentStrip } from "./treatment-strip";
 import { useAvailability } from "./use-availability";
@@ -157,7 +158,16 @@ export function BookingWizard(props: Props) {
   const dayLabel = date === today ? "Today" : short(date);
 
   return (
-    <div>
+    <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:overflow-hidden lg:rounded-3xl lg:border lg:border-cream-200 lg:bg-white lg:shadow-xl lg:shadow-forest-900/10">
+      <BookingSide
+        service={shown === 1 ? undefined : service}
+        currency={currency}
+        day={shown >= 2 && service ? dayLabel : undefined}
+        time={shown === 3 && startAt ? formatTime(startAt, timezone) : undefined}
+        phones={phones}
+        onChange={() => go(1)}
+      />
+      <div className="lg:p-10">
       <p className="sr-only" aria-live="polite">
         Step {shown} of 3: {STEP_LABELS[shown - 1]}
       </p>
@@ -166,8 +176,10 @@ export function BookingWizard(props: Props) {
       <div key={shown} className="rise-in mt-6 space-y-5">
         {shown === 1 && (
           <>
-            <CallCard phones={phones} />
-            {phones.length > 0 && <Divider>or book it yourself</Divider>}
+            <div className="space-y-5 lg:hidden">
+              <CallCard phones={phones} />
+              {phones.length > 0 && <Divider>or book it yourself</Divider>}
+            </div>
             <Heading ref={heading}>
               Choose your <em className="text-gold-600">treatment</em>
             </Heading>
@@ -175,7 +187,7 @@ export function BookingWizard(props: Props) {
             {services.length === 0 ? (
               <p className="text-sm text-stone-600">No treatments are available right now.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
                 {services.map((s, idx) => (
                   <div key={s.id} className="space-y-2">
                   <button
@@ -216,12 +228,14 @@ export function BookingWizard(props: Props) {
 
         {shown === 2 && service && (
           <>
-            <TreatmentStrip service={service} currency={currency} detail="60 minutes" onChange={() => go(1)} />
+            <div className="lg:hidden">
+              <TreatmentStrip service={service} currency={currency} detail="60 minutes" onChange={() => go(1)} />
+            </div>
             <Heading ref={heading}>
               When would you <em className="text-gold-600">like</em> to come?
             </Heading>
             {(notice || lostTime) && <Notice>{notice || "That time is no longer free. Please pick another."}</Notice>}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 lg:max-w-md">
               <DayButton selected={dayMode === "today"} onClick={chooseToday} title="Today" detail={short(today)} />
               <DayButton
                 selected={dayMode === "other"}
@@ -283,7 +297,7 @@ export function BookingWizard(props: Props) {
             ) : (
               <div
                 key={date}
-                className={`stagger grid grid-cols-3 gap-2 transition-opacity duration-300 ${loading ? "opacity-40" : ""}`}
+                className={`stagger grid grid-cols-3 gap-2 lg:grid-cols-5 transition-opacity duration-300 ${loading ? "opacity-40" : ""}`}
               >
                 {openSlots.map((s, i) => (
                   <button
@@ -306,18 +320,22 @@ export function BookingWizard(props: Props) {
                 ))}
               </div>
             )}
-            <HelpPill phone={phones[0]} />
+            <div className="lg:hidden">
+              <HelpPill phone={phones[0]} />
+            </div>
           </>
         )}
 
         {shown === 3 && service && (
           <form onSubmit={submit} className="space-y-5">
-            <TreatmentStrip
-              service={service}
-              currency={currency}
-              detail={`${dayLabel} · ${formatTime(startAt, timezone)} · 60 min`}
-              onChange={() => go(2)}
-            />
+            <div className="lg:hidden">
+              <TreatmentStrip
+                service={service}
+                currency={currency}
+                detail={`${dayLabel} · ${formatTime(startAt, timezone)} · 60 min`}
+                onChange={() => go(2)}
+              />
+            </div>
             <Heading ref={heading}>
               Nearly <em className="text-gold-600">done</em>
             </Heading>
@@ -417,9 +435,12 @@ export function BookingWizard(props: Props) {
                 Payment is taken at the spa after your treatment.
               </p>
             </div>
-            <HelpPill phone={phones[0]} />
+            <div className="lg:hidden">
+              <HelpPill phone={phones[0]} />
+            </div>
           </form>
         )}
+      </div>
       </div>
     </div>
   );

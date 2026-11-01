@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Book an appointment" };
 
 export default function BookPage({ searchParams }: PageProps<"/book">) {
   return (
-    <div className="mx-auto max-w-2xl px-5 py-8 sm:py-12">
+    <div className="mx-auto max-w-2xl px-5 py-8 sm:py-12 lg:max-w-6xl">
       <Reveal fallback={<div className="card h-96 skeleton" />}>
         <Flow searchParams={searchParams} />
       </Reveal>

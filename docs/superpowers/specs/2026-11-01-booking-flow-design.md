@@ -129,6 +129,15 @@ Label "Your name" with the hint above. Error text "Please enter your name." Staf
 
 Only existing tokens: forest green to choose and confirm; gold to highlight and call; cream for the page and the house rules; deep green for text and the call card. Cormorant Garamond for headings and treatment names with one gold italic word per heading (as on the home page); Montserrat for times, buttons and details. Same radii as the site (cards `rounded-2xl`, day buttons `rounded-xl`, times and fields `rounded-lg`, pill buttons). Motion reuses `rise-in`, `pop`, `value-in`, `stagger` and `ease-soft`: screens rise in, picks pop, times glide in one by one, all gated by `html[data-motion]`. Text no smaller than the site's `text-xs` (13px). Day numbers use the site's lining numerals.
 
+### Desktop layout (added 2026-11-01, approved by "go with the drawn one")
+
+From the `lg` breakpoint (1024px) up the page becomes a split screen inside a wider container (`max-w-6xl`): a tall photo panel on the left (about 22rem) and the steps on the right. Phones keep everything above unchanged.
+
+- Left panel (desktop only): the chosen treatment's photo with a dark gradient. Before a treatment is chosen it shows a general spa photo and the line "Your well-being is our priority". After: eyebrow "Your treatment", the name, "60 minutes", price, a Change button, then rows for Day and Time ("-" until chosen). The call card (both numbers) sits at the bottom the whole way through.
+- Because the panel carries the picture, summary and call buttons, the mobile-only pieces (picture strip, call card on screen 1, "Need help?" pill) are hidden on desktop.
+- Right pane: progress, heading and content with more room: treatments in two columns, times in five, name and phone side by side.
+- Same logic, state and copy as the phone version; only layout changes.
+
 ### Staff form
 
 Unchanged layout: one page, no picture strip, no call card, no tick-box. Slot loading is shared with the public screens through one extracted hook or module so it is not written twice. Only the name label changes.
