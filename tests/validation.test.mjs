@@ -1,19 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
+import { bookingSchema } from "../src/lib/booking-rules.ts";
 
-// Recreate the schemas from the codebase to test business rules in isolation
-const bookingSchema = z.object({
-  serviceId: z.string().uuid({ message: "Please choose a treatment." }),
-  startAt: z.string().datetime({ message: "Please choose a time." }),
-  name: z.string().trim().min(2, "Please enter your full name.").max(100),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?[0-9 ()-]{7,20}$/, "Please enter a valid phone number."),
-  email: z.union([z.literal(""), z.string().email("Please enter a valid email address.")]),
-  notes: z.string().trim().max(500, "Notes must be under 500 characters."),
-});
+// Booking rules are imported from the app; the other schemas are still re-created here.
 
 const serviceSchema = z.object({
   id: z.union([z.literal(""), z.string().uuid()]),

@@ -38,6 +38,10 @@ test("Error Code Mapper - Database friendlyError", () => {
     "This phone number already has several upcoming bookings. Please call us to book more."
   );
   assert.strictEqual(
+    friendlyError({ message: "TERMS_REQUIRED" }),
+    "Please agree to the Terms & Conditions to continue."
+  );
+  assert.strictEqual(
     friendlyError({ message: "LAST_OWNER" }),
     "The spa needs at least one active owner."
   );
