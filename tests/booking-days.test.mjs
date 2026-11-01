@@ -22,3 +22,11 @@ test("hasFreeTimes is false for no list, empty list, or all full", () => {
   assert.equal(hasFreeTimes([{ start: "2026-11-01T18:00:00.000Z", remaining: 0 }]), false);
   assert.equal(hasFreeTimes([{ start: "2026-11-01T18:00:00.000Z", remaining: 2 }]), true);
 });
+
+test("slotsForDate hides times that belong to another day", async () => {
+  const { slotsForDate } = await import("../src/lib/booking-days.ts");
+  const loaded = { date: "2026-11-02", slots: [{ start: "2026-11-02T10:00:00.000Z", remaining: 1 }] };
+  assert.equal(slotsForDate(null, "2026-11-02"), null);
+  assert.equal(slotsForDate(loaded, "2026-11-03"), null);
+  assert.deepEqual(slotsForDate(loaded, "2026-11-02"), loaded.slots);
+});

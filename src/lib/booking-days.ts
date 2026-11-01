@@ -17,3 +17,8 @@ export function dayOptions(today: string, maxDaysAhead: number, timeZone: string
 export function hasFreeTimes(slots: readonly Slot[] | null): boolean {
   return !!slots?.some((s) => s.remaining > 0);
 }
+
+/** Times only count for the day they were loaded for, so a day change never shows the old day's times. */
+export function slotsForDate(loaded: { date: string; slots: Slot[] } | null, date: string): Slot[] | null {
+  return loaded && loaded.date === date ? loaded.slots : null;
+}

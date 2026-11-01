@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
 import { createPublicBooking } from "@/lib/booking-actions";
 import { dayOptions, hasFreeTimes } from "@/lib/booking-days";
-import { canConfirm, confirmHint, startingStep, type Step } from "@/lib/booking-steps";
+import { canConfirm, confirmHint, startingStep, usableStep, type Step } from "@/lib/booking-steps";
 import { isPlaceholderService } from "@/lib/brand";
 import { formatPrice, friendlyError } from "@/lib/format";
 import { serviceImage } from "@/lib/service-images";
@@ -40,6 +40,7 @@ export function BookingWizard(props: Props) {
   const [serviceId, setServiceId] = useState(first === 2 ? (props.initialServiceId ?? "") : "");
   const [dayMode, setDayMode] = useState<"today" | "other">("today");
   const [autoOpened, setAutoOpened] = useState(false);
+  const [autoChecked, setAutoChecked] = useState(false);
   const [date, setDate] = useState(today);
   const { slots, openSlots, loading, error: slotError, startAt, setStartAt, reload } = useAvailability(date);
   const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "" });
@@ -56,12 +57,19 @@ export function BookingWizard(props: Props) {
   const days = dayOptions(today, maxDaysAhead, timezone);
   const short = (d: string) => formatDate(d, timezone, "short").replace(",", "");
 
-  // If today has nothing left, open "Other days" with tomorrow selected.
-  if (dayMode === "today" && date === today && slots !== null && !hasFreeTimes(slots) && days.length > 0) {
-    setDayMode("other");
-    setDate(days[0].date);
-    setAutoOpened(true);
+  // The first time today's times arrive, if nothing is left, open "Other days" with tomorrow selected.
+  if (!autoChecked && date === today && slots !== null) {
+    setAutoChecked(true);
+    if (!slotError && !hasFreeTimes(slots) && days.length > 0) {
+      setDayMode("other");
+      setDate(days[0].date);
+      setAutoOpened(true);
+    }
   }
+
+  // Never show a screen whose treatment or time has gone (a slot filled up, or Back/Forward).
+  const shown = usableStep(step, { serviceId, startAt });
+  const lostTime = shown !== step && step === 3;
 
   // Each screen is a history entry, so the phone's Back button steps back one screen.
   useEffect(() => {
@@ -125,6 +133,12 @@ export function BookingWizard(props: Props) {
     startSubmitting(async () => {
       const res = await createPublicBooking({ serviceId, startAt, ...form, acceptedTerms: true });
       if (res.ok) {
+        // Back from the confirmation must not reopen a filled-in form.
+        window.history.replaceState({ ...window.history.state, booking: firstStep.current }, "");
+        setStep(firstStep.current);
+        setForm({ name: "", phone: "", email: "", notes: "" });
+        setAgreed(false);
+        setStartAt("");
         router.push(`/book/${res.reference}`);
         return;
       }
@@ -145,12 +159,12 @@ export function BookingWizard(props: Props) {
   return (
     <div>
       <p className="sr-only" aria-live="polite">
-        Step {step} of 3: {STEP_LABELS[step - 1]}
+        Step {shown} of 3: {STEP_LABELS[shown - 1]}
       </p>
-      <Progress step={step} onBack={go} />
+      <Progress step={shown} onBack={go} />
 
-      <div key={step} className="rise-in mt-6 space-y-5">
-        {step === 1 && (
+      <div key={shown} className="rise-in mt-6 space-y-5">
+        {shown === 1 && (
           <>
             <CallCard phones={phones} />
             {phones.length > 0 && <Divider>or book it yourself</Divider>}
@@ -158,18 +172,13 @@ export function BookingWizard(props: Props) {
               Choose your <em className="text-gold-600">treatment</em>
             </Heading>
             {notice && <Notice>{notice}</Notice>}
-            {soon && (
-              <Notice>
-                Online booking for {soon} opens soon. Please call us and we&apos;ll book it for you.
-              </Notice>
-            )}
             {services.length === 0 ? (
               <p className="text-sm text-stone-600">No treatments are available right now.</p>
             ) : (
               <div className="space-y-3">
                 {services.map((s, idx) => (
+                  <div key={s.id} className="space-y-2">
                   <button
-                    key={s.id}
                     type="button"
                     aria-pressed={s.id === serviceId}
                     onClick={() => pickService(s)}
@@ -195,19 +204,23 @@ export function BookingWizard(props: Props) {
                       <span className="mt-0.5 line-clamp-2 block text-sm text-stone-600">{s.description}</span>
                     </span>
                   </button>
+                  {soon === s.name && (
+                    <Notice>Online booking for {s.name} opens soon. Please call us and we&apos;ll book it for you.</Notice>
+                  )}
+                  </div>
                 ))}
               </div>
             )}
           </>
         )}
 
-        {step === 2 && service && (
+        {shown === 2 && service && (
           <>
             <TreatmentStrip service={service} currency={currency} detail="60 minutes" onChange={() => go(1)} />
             <Heading ref={heading}>
               When would you <em className="text-gold-600">like</em> to come?
             </Heading>
-            {notice && <Notice>{notice}</Notice>}
+            {(notice || lostTime) && <Notice>{notice || "That time is no longer free. Please pick another."}</Notice>}
             <div className="grid grid-cols-2 gap-3">
               <DayButton selected={dayMode === "today"} onClick={chooseToday} title="Today" detail={short(today)} />
               <DayButton
@@ -297,7 +310,7 @@ export function BookingWizard(props: Props) {
           </>
         )}
 
-        {step === 3 && service && startAt && (
+        {shown === 3 && service && (
           <form onSubmit={submit} className="space-y-5">
             <TreatmentStrip
               service={service}

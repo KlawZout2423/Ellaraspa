@@ -19,3 +19,10 @@ export function confirmHint({ name, phone, agreed }: Details): string {
   if (phone.replace(/\D/g, "").length < 7) return "Add your phone number";
   return agreed ? "" : "Tick the box to continue";
 }
+
+/** The screen to show: never one whose treatment or time has gone (a slot filled up, or Back/Forward). */
+export function usableStep(step: Step, have: { serviceId: string; startAt: string }): Step {
+  if (step !== 1 && !have.serviceId) return 1;
+  if (step === 3 && !have.startAt) return 2;
+  return step;
+}
