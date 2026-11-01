@@ -1,5 +1,5 @@
-import { addDays, formatDate } from "./time";
-import type { Slot } from "./types";
+import { addDays, formatDate } from "./time.ts";
+import type { Slot } from "./types.ts";
 
 export type DayOption = { date: string; weekday: string; day: string; month: string };
 
