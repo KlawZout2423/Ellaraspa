@@ -2,13 +2,14 @@
 
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { getStaff } from "./auth";
+import { bookingSchema, publicBookingSchema, type BookingInput, type PublicBookingInput } from "./booking-rules";
 import { BRAND, isPlaceholderService } from "./brand";
 import { getSettings } from "./data";
 import { sendBookingConfirmation } from "./email";
 import { friendlyError } from "./format";
 import { createClient, createPublicClient } from "./supabase/server";
+import { TERMS_VERSION } from "./terms";
 import { isDateString } from "./time";
 import type { Slot } from "./types";
 
@@ -30,24 +31,11 @@ export async function getAvailability(
   };
 }
 
-const bookingSchema = z.object({
-  serviceId: z.uuid({ message: "Please choose a treatment." }),
-  startAt: z.iso.datetime({ message: "Please choose a time." }),
-  name: z.string().trim().min(2, "Please enter your full name.").max(100),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?[0-9 ()-]{7,20}$/, "Please enter a valid phone number."),
-  email: z.union([z.literal(""), z.email("Please enter a valid email address.")]),
-  notes: z.string().trim().max(500, "Notes must be under 500 characters."),
-});
-
-export type BookingInput = z.input<typeof bookingSchema>;
 export type BookingResult =
   | { ok: true; reference: string; id: string }
   | { ok: false; error: string; slotTaken?: boolean };
 
-async function create(input: BookingInput, asStaff: boolean): Promise<BookingResult> {
+async function create(input: BookingInput | PublicBookingInput, asStaff: boolean): Promise<BookingResult> {
   if (isPlaceholderService(input.serviceId)) {
     return {
       ok: false,
@@ -55,7 +43,7 @@ async function create(input: BookingInput, asStaff: boolean): Promise<BookingRes
     };
   }
 
-  const parsed = bookingSchema.safeParse(input);
+  const parsed = (asStaff ? bookingSchema : publicBookingSchema).safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const v = parsed.data;
 
@@ -75,6 +63,7 @@ async function create(input: BookingInput, asStaff: boolean): Promise<BookingRes
     p_customer_phone: v.phone,
     p_customer_email: v.email || null,
     p_notes: v.notes || null,
+    p_terms_version: asStaff ? null : TERMS_VERSION,
   });
   if (error) {
     return {
@@ -111,7 +100,7 @@ async function create(input: BookingInput, asStaff: boolean): Promise<BookingRes
   return { ok: true, reference, id };
 }
 
-export async function createPublicBooking(input: BookingInput): Promise<BookingResult> {
+export async function createPublicBooking(input: PublicBookingInput): Promise<BookingResult> {
   return create(input, false);
 }
 

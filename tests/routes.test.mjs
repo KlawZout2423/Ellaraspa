@@ -79,3 +79,11 @@ test("Proxy Middleware Route Protection", () => {
   assert.ok(proxyContent.includes('matcher: ["/dashboard/:path*", "/login"]'), "Proxy must match dashboard and login");
 });
 
+
+test("Server action - public bookings validate the terms tick and record the version", () => {
+  const actions = fs.readFileSync(path.resolve(process.cwd(), "src/lib/booking-actions.ts"), "utf8");
+  assert.ok(actions.includes("publicBookingSchema"), "Public bookings must use the schema with acceptedTerms");
+  assert.ok(actions.includes("p_terms_version"), "The terms version must be passed to create_booking");
+  assert.ok(actions.includes("TERMS_VERSION"), "The current terms version must come from src/lib/terms.ts");
+  assert.ok(!actions.includes("z.object("), "The booking schema lives in src/lib/booking-rules.ts");
+});
