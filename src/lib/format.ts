@@ -58,6 +58,23 @@ const ERRORS: Record<string, string> = {
   REQUEST_INVALID: "Please choose whether to cancel or change your booking.",
 };
 
+export const STAFF_KEY_ERROR =
+  "New accounts can't be created because SUPABASE_SERVICE_ROLE_KEY is missing or wrong on this site. Correct it in the hosting settings and redeploy.";
+
+/** Turn a failed attempt to create a staff login into a message the owner can act on. */
+export function staffAccountError(error: { status?: number; code?: string; message?: string }): string {
+  const message = error.message ?? "";
+  if (error.status === 401 || error.status === 403) return STAFF_KEY_ERROR;
+  if (error.code === "email_exists" || /already/i.test(message)) {
+    return "An account with this email already exists.";
+  }
+  if (error.code === "weak_password" && message) return message;
+  if (message.includes("fetch failed")) {
+    return "Network hiccup reaching the server. Please try again in a moment.";
+  }
+  return "Could not create the account. Please try again.";
+}
+
 /** Turn a database error into a message a person can act on. */
 export function friendlyError(error: { message?: string } | null | undefined): string {
   const message = error?.message ?? "";

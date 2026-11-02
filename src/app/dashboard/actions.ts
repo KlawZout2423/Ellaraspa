@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getStaff, type Staff } from "@/lib/auth";
-import { friendlyError } from "@/lib/format";
+import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { ActionResult, BookingStatus } from "@/lib/types";
 
@@ -223,7 +223,12 @@ export async function addStaff(
   const v = parsed.data;
   const email = v.email.toLowerCase();
 
-  const admin = createAdminClient();
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return { ok: false, error: STAFF_KEY_ERROR };
+  }
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password: v.password,
@@ -231,12 +236,8 @@ export async function addStaff(
     user_metadata: { full_name: v.full_name },
   });
   if (error || !data.user) {
-    return {
-      ok: false,
-      error: /already/i.test(error?.message ?? "")
-        ? "An account with this email already exists."
-        : "Could not create the account. Please try again.",
-    };
+    console.warn("Could not create staff account:", error?.status, error?.code, error?.message);
+    return { ok: false, error: staffAccountError(error ?? {}) };
   }
 
   const { error: profileError } = await admin
