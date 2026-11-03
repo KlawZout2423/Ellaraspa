@@ -18,8 +18,22 @@ export type Settings = {
   whatsapp: string;
   about: string;
   map_query: string;
+  directions: string;
   instagram: string;
   tiktok: string;
+};
+
+/** A package guests read about, then call or WhatsApp to reserve. Never booked online. */
+export type Package = {
+  id: string;
+  name: string;
+  label: string;
+  description: string;
+  includes: string[];
+  price: number;
+  image: string;
+  active: boolean;
+  sort_order: number;
 };
 
 export type Service = {

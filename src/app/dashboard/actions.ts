@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getStaff, type Staff } from "@/lib/auth";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
+import { packageSchema } from "@/lib/package-rules";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { ActionResult, BookingStatus } from "@/lib/types";
 
@@ -150,6 +151,32 @@ export async function saveService(
 }
 
 // ---------------------------------------------------------------------------
+// Packages (owner)
+// ---------------------------------------------------------------------------
+
+export async function savePackage(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const parsed = packageSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { id, ...row } = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("packages").update(row).eq("id", id)
+    : await supabase.from("packages").insert(row);
+  if (error) return { ok: false, error: friendlyError(error) };
+
+  refresh();
+  revalidatePath("/", "layout");
+  return { ok: true, message: id ? "Package updated." : "Package added." };
+}
+
+// ---------------------------------------------------------------------------
 // Settings (owner)
 // ---------------------------------------------------------------------------
 
@@ -168,6 +195,7 @@ const settingsSchema = z
     address: z.string().trim().max(200),
     whatsapp: z.string().trim().max(40),
     map_query: z.string().trim().max(200),
+    directions: z.string().trim().max(300),
     instagram: socialLink,
     tiktok: socialLink,
     about: z.string().trim().max(2000),

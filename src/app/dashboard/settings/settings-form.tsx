@@ -37,6 +37,15 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             defaultValue={settings.map_query}
           />
         </div>
+        <div className="sm:col-span-2">
+          <Field
+            label="Directions"
+            hint="Shown under the map on the Location page, e.g. a landmark or which floor. Leave empty to hide it."
+            name="directions"
+            maxLength={300}
+            defaultValue={settings.directions}
+          />
+        </div>
         <Field
           label="Instagram page"
           hint="Full link. Leave empty to hide it from the site."

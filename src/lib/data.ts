@@ -1,8 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { BRAND, OWNER_SERVICES, customerServices, dropPlaceholders } from "./brand";
+import { packagePhoto } from "./packages";
 import { createPublicClient } from "./supabase/server";
-import type { Service, Settings } from "./types";
+import type { Package, Service, Settings } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   spa_name: BRAND.name,
@@ -20,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   whatsapp: "",
   about: "",
   map_query: BRAND.mapQuery,
+  directions: BRAND.directions,
   instagram: "",
   tiktok: "",
 };
@@ -83,4 +85,27 @@ export const getActiveServices = cache(async (): Promise<Service[]> => {
   }
 
   return customerServices((data ?? []).map((s) => ({ ...s, price: Number(s.price) })));
+});
+
+/**
+ * Packages shown on the home page. Never fails the page: if the packages table
+ * is missing (database update 0009 not run yet) or unreachable, the section hides.
+ */
+export const getActivePackages = cache(async (): Promise<Package[]> => {
+  const { data, error } = await createPublicClient()
+    .from("packages")
+    .select("*")
+    .eq("active", true)
+    .order("sort_order")
+    .order("name");
+  if (error) {
+    console.warn("Could not load packages:", error.message);
+    return [];
+  }
+  return (data ?? []).map((p) => ({
+    ...p,
+    price: Number(p.price),
+    includes: p.includes ?? [],
+    image: packagePhoto(p.image),
+  }));
 });

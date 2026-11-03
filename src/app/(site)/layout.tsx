@@ -22,6 +22,12 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
             <HeaderLogo />
           </Link>
           <div className="col-start-3 flex items-center justify-end gap-6">
+            <Link
+              href="/my-booking"
+              className="hidden text-xs font-medium tracking-[0.14em] whitespace-nowrap uppercase transition-colors duration-300 hover:text-gold-500 xl:inline"
+            >
+              My booking
+            </Link>
             <Suspense fallback={null}>
               <HeaderPhone />
             </Suspense>
@@ -46,10 +52,12 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
             <ul className="space-y-2">
               {[
                 ["/#treatments", "Treatments"],
+                ["/#packages", "Packages"],
                 ["/book", "Book an appointment"],
                 ["/my-booking", "Check my booking"],
                 ["/about", "About us"],
-                ["/location", "Contact"],
+                ["/location", "Location"],
+                ["/contact", "Contact"],
               ].map(([href, label]) => (
                 <li key={href}>
                   <Link href={href} className="hover:text-gold-300">

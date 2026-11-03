@@ -157,14 +157,14 @@ const DETAILS = {
   serviceName: "Nail Care",
   when: "Tuesday 3 November 2026 at 2:00 pm",
   reference: "EL-AAAA2222",
-  address: "Ho Mirage",
+  address: "Mirage, Ho",
 };
 
 test("Messages - guests are greeted by first name and told what, when and where", () => {
   for (const message of [confirmationMessage(DETAILS), reminderMessage(DETAILS)]) {
     assert.match(message, /\bAma\b/);
     assert.doesNotMatch(message, /Mensah/);
-    for (const part of ["Nail Care", DETAILS.when, "EL-AAAA2222", "Ho Mirage"]) {
+    for (const part of ["Nail Care", DETAILS.when, "EL-AAAA2222", "Mirage, Ho"]) {
       assert.ok(message.includes(part), `missing ${part}`);
     }
   }

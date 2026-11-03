@@ -5,11 +5,16 @@ import { usePathname } from "next/navigation";
 import { CalendarCheck, CalendarPlus, Home, MapPin, Phone, Sparkles } from "lucide-react";
 import { telHref } from "@/lib/contact";
 
+// Six links don't fit beside the logo at every width, so some step aside: on
+// tablets the floating Call button stands in for Contact, and beside the centred
+// logo My booking moves to the right (see the site layout). The footer lists all.
 const LINKS = [
-  { href: "/#treatments", label: "Treatments" },
-  { href: "/about", label: "About" },
-  { href: "/location", label: "Contact" },
-  { href: "/my-booking", label: "My booking" },
+  { href: "/#treatments", label: "Treatments", show: "" },
+  { href: "/#packages", label: "Packages", show: "" },
+  { href: "/about", label: "About", show: "hidden lg:inline xl:hidden 2xl:inline" },
+  { href: "/location", label: "Location", show: "hidden lg:inline" },
+  { href: "/contact", label: "Contact", show: "hidden lg:inline" },
+  { href: "/my-booking", label: "My booking", show: "xl:hidden" },
 ];
 
 export function HeaderNav() {
@@ -19,7 +24,7 @@ export function HeaderNav() {
 /** The header links without active-state highlighting, for use as a loading fallback. */
 export function HeaderLinks({ pathname = "" }: { pathname?: string }) {
   return (
-    <nav className="hidden items-center justify-end gap-5 text-xs font-medium tracking-[0.14em] uppercase md:flex xl:justify-start xl:gap-7">
+    <nav className="hidden items-center justify-end gap-5 text-xs font-medium tracking-[0.14em] whitespace-nowrap uppercase md:flex xl:justify-start xl:gap-7">
       {LINKS.map((l) => (
         <Link
           key={l.href}
@@ -27,7 +32,7 @@ export function HeaderLinks({ pathname = "" }: { pathname?: string }) {
           aria-current={pathname === l.href ? "page" : undefined}
           className={`border-b py-1 transition-colors duration-300 hover:text-gold-500 ${
             pathname === l.href ? "border-gold-500" : "border-transparent"
-          }`}
+          } ${l.show}`}
         >
           {l.label}
         </Link>

@@ -658,6 +658,35 @@ html:not([data-motion]) .ring-cta {
   }
 }
 
+/* Package pop-up: slides up from the bottom on phones, rises into the middle on computers. */
+.package-sheet[open] {
+  animation: sheet-up 0.55s var(--ease-out);
+}
+.package-sheet[open]::backdrop {
+  animation: sheet-fade 0.4s ease-out;
+}
+@media (width >= 48rem) {
+  .package-sheet[open] {
+    animation-name: sheet-rise;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(2rem) scale(0.98);
+  }
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Motion
    Everything below only runs when html[data-motion] is set, which a tiny head

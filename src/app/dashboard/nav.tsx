@@ -8,6 +8,7 @@ import {
   Calendar,
   CalendarPlus,
   Contact,
+  Gift,
   MessageSquare,
   Settings,
   Sparkles,
@@ -49,6 +50,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/dashboard/reports", label: "Reports & Revenue", icon: BarChart3, ownerOnly: true },
       { href: "/dashboard/services", label: "Services & Prices", icon: Sparkles, ownerOnly: true },
+      { href: "/dashboard/packages", label: "Packages", icon: Gift, ownerOnly: true },
       { href: "/dashboard/staff", label: "Staff & Team", icon: Users, ownerOnly: true },
       { href: "/dashboard/settings", label: "Spa Settings", icon: Settings, ownerOnly: true },
     ],

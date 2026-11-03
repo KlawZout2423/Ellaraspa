@@ -6,9 +6,10 @@ export const BRAND = {
   promise: "Your well-being is our priority",
   phone: "0248502367",
   phoneAlt: "0207143662",
-  address: "Ho Mirage",
+  address: "Mirage, Ho",
   // Searching "Ho Mirage" alone drops the map pin in the Volta River.
   mapQuery: "Mirage, Ho, Ghana",
+  directions: "In the storey building in front of Mirage Pub.",
 } as const;
 
 const ownerService = (id: string, name: string, description: string, sort_order: number): Service => ({

@@ -8,6 +8,7 @@ const REQUIRED_ROUTES = [
   "src/app/(site)/page.tsx",
   "src/app/(site)/about/page.tsx",
   "src/app/(site)/location/page.tsx",
+  "src/app/(site)/contact/page.tsx",
   "src/app/(site)/book/page.tsx",
   "src/app/(site)/book/[reference]/page.tsx",
   "src/app/(site)/my-booking/page.tsx",
@@ -25,6 +26,7 @@ const REQUIRED_ROUTES = [
   "src/app/dashboard/feedback/page.tsx",
   "src/app/dashboard/reports/page.tsx",
   "src/app/dashboard/services/page.tsx",
+  "src/app/dashboard/packages/page.tsx",
   "src/app/dashboard/settings/page.tsx",
   "src/app/dashboard/staff/page.tsx",
 ];

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CandleRoom } from "@/components/home/candle-room";
 import { GoldLine } from "@/components/home/gold-line";
+import { PackageList } from "@/components/home/package-list";
 import { PromiseDrift } from "@/components/home/promise-drift";
 import { RingStage } from "@/components/home/ring-stage";
 import { TreatmentPicker } from "@/components/home/treatment-picker";
@@ -11,8 +12,8 @@ import { Reveal } from "@/components/motion";
 import { SocialLinks } from "@/components/social-links";
 import { BRAND, needsOf } from "@/lib/brand";
 import { telHref } from "@/lib/contact";
-import { getActiveServices, getSettings } from "@/lib/data";
-import { formatMoney } from "@/lib/format";
+import { getActivePackages, getActiveServices, getSettings } from "@/lib/data";
+import { formatMoney, formatPrice } from "@/lib/format";
 import { serviceImage } from "@/lib/service-images";
 
 const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
@@ -107,6 +108,12 @@ export default function HomePage() {
         <section id="treatments" className="scroll-mt-(--head)">
           <Reveal fallback={<div className="mx-(--pad) mt-20 h-[70vh] skeleton rounded-2xl" />}>
             <Treatments />
+          </Reveal>
+        </section>
+
+        <section id="packages" className="scroll-mt-(--head)">
+          <Reveal fallback={<div className="mx-(--pad) mt-20 h-[32rem] skeleton rounded-2xl" />}>
+            <Packages />
           </Reveal>
         </section>
       </div>
@@ -211,6 +218,34 @@ async function Treatments() {
         ))}
       </ArchSwiper>
     </>
+  );
+}
+
+async function Packages() {
+  const [packages, settings] = await Promise.all([getActivePackages(), getSettings()]);
+  if (packages.length === 0) return null;
+  return (
+    <div className="px-(--pad) pt-[clamp(4.5rem,8vw,7.5rem)]">
+      <div className="mb-12 text-center">
+        <p className="eyebrow">Packages</p>
+        <h2 className="mt-3 font-display text-5xl font-light text-forest-800 sm:text-6xl lg:text-7xl">
+          Stay a little <em className="text-gold-600">longer</em>
+        </h2>
+      </div>
+      <PackageList
+        packages={packages.map((p) => ({
+          id: p.id,
+          name: p.name,
+          label: p.label,
+          description: p.description,
+          includes: p.includes,
+          price: formatPrice(p.price, settings.currency),
+          image: p.image,
+        }))}
+        phone={settings.phone}
+        whatsapp={settings.whatsapp}
+      />
+    </div>
   );
 }
 
