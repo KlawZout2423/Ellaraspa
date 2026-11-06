@@ -117,8 +117,9 @@ changes, so older completed bookings with no therapist stay valid.
 *from* `completed` and the caller is signed in but isn't the owner, raise `SESSION_LOCKED`.
 Without this, a receptionist could set a session back to confirmed, change its therapist and
 complete it again, which would get around `THERAPIST_LOCKED`. The receptionist's "Back to
-confirmed" button on completed bookings goes away. Running SQL in the editor (no signed-in user)
-isn't affected.
+confirmed" button on completed bookings goes away. No-shows get the same lock: reception can
+cancel a no-show (to free the bed) but can't change it to anything else, so a no-show can't become
+a counted session. Running SQL in the editor (no signed-in user) isn't affected.
 
 **`add_therapist(p_full_name text) returns jsonb`**
 - **Setup:** `security definer`, staff only. It's the only way therapists get created, so the
