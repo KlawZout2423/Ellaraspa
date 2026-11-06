@@ -12,7 +12,9 @@ import { formatPrice, friendlyError } from "@/lib/format";
 import { serviceImage } from "@/lib/service-images";
 import { HOUSE_RULES } from "@/lib/terms";
 import { addDays, formatDate, formatTime } from "@/lib/time";
-import type { Service } from "@/lib/types";
+import { menuItems } from "@/lib/menu";
+import type { Package, Service } from "@/lib/types";
+import { DetailSheet, PackageMark } from "@/components/detail-sheet";
 import { BookingSide } from "./booking-side";
 import { CallCard, HelpPill } from "./call-buttons";
 import { TermsDialog } from "./terms-dialog";
@@ -26,6 +28,9 @@ type Props = {
   today: string;
   maxDaysAhead: number;
   phones: string[];
+  /** Special packages, listed after the treatments. Reserved by phone or WhatsApp, never online. */
+  packages: Package[];
+  whatsapp: string;
   initialServiceId?: string;
 };
 
@@ -50,6 +55,7 @@ export function BookingWizard(props: Props) {
   const [termsOpen, setTermsOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [soon, setSoon] = useState("");
+  const [sheetId, setSheetId] = useState<string | null>(null);
   const [submitting, startSubmitting] = useTransition();
 
   const heading = useRef<HTMLHeadingElement>(null);
@@ -57,6 +63,9 @@ export function BookingWizard(props: Props) {
   const mounted = useRef(false);
 
   const service = services.find((s) => s.id === serviceId);
+  const items = menuItems(services, props.packages, currency);
+  const packageItems = items.filter((i) => i.kind === "package");
+  const sheetItem = items.find((i) => i.id === sheetId) ?? null;
   const days = dayOptions(today, maxDaysAhead, timezone);
   const short = (d: string) => formatDate(d, timezone, "short").replace(",", "");
 
@@ -195,7 +204,7 @@ export function BookingWizard(props: Props) {
               Choose your <em className="text-gold-600">treatment</em>
             </Heading>
             {notice && <Notice>{notice}</Notice>}
-            {services.length === 0 ? (
+            {items.length === 0 ? (
               <p className="text-sm text-stone-600">No treatments are available right now.</p>
             ) : (
               <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
@@ -204,7 +213,8 @@ export function BookingWizard(props: Props) {
                   <button
                     type="button"
                     aria-pressed={s.id === serviceId}
-                    onClick={() => pickService(s)}
+                    aria-haspopup="dialog"
+                    onClick={() => setSheetId(s.id)}
                     className="group flex w-full gap-3 rounded-2xl border border-cream-200 bg-white p-3 text-left transition duration-300 ease-soft hover:border-gold-400 hover:shadow-md hover:shadow-forest-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 active:scale-[0.98]"
                   >
                     <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
@@ -232,8 +242,49 @@ export function BookingWizard(props: Props) {
                   )}
                   </div>
                 ))}
+                {packageItems.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => setSheetId(p.id)}
+                    className="group flex w-full gap-3 rounded-2xl border border-gold-300 bg-gold-50/40 p-3 text-left transition duration-300 ease-soft hover:border-gold-500 hover:shadow-md hover:shadow-forest-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 active:scale-[0.98]"
+                  >
+                    <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+                      <Image
+                        src={p.image}
+                        alt=""
+                        fill
+                        loading="lazy"
+                        sizes="4rem"
+                        className="object-cover transition duration-700 ease-soft group-hover:scale-110"
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <PackageMark />
+                      <span className="mt-1 flex items-baseline justify-between gap-3">
+                        <span className="font-display text-xl leading-tight text-forest-900">{p.name}</span>
+                        <span className="shrink-0 text-sm font-medium text-forest-800">{p.price}</span>
+                      </span>
+                      {p.kind === "package" && (p.label || p.description) && (
+                        <span className="mt-0.5 line-clamp-2 block text-sm text-stone-600">{p.label || p.description}</span>
+                      )}
+                    </span>
+                  </button>
+                ))}
               </div>
             )}
+            <DetailSheet
+              item={sheetItem}
+              phone={phones[0] ?? ""}
+              whatsapp={props.whatsapp}
+              onClose={() => setSheetId(null)}
+              onBook={(id) => {
+                setSheetId(null);
+                const chosen = services.find((x) => x.id === id);
+                if (chosen) pickService(chosen);
+              }}
+            />
           </>
         )}
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BookingWizard } from "@/components/booking/booking-wizard";
 import { Reveal } from "@/components/motion";
-import { getActiveServices, getSettings } from "@/lib/data";
+import { getActivePackages, getActiveServices, getSettings } from "@/lib/data";
 import { todayIn } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Book an appointment" };
@@ -17,9 +17,10 @@ export default function BookPage({ searchParams }: PageProps<"/book">) {
 }
 
 async function Flow({ searchParams }: Pick<PageProps<"/book">, "searchParams">) {
-  const [{ service }, services, settings] = await Promise.all([
+  const [{ service }, services, packages, settings] = await Promise.all([
     searchParams,
     getActiveServices(),
+    getActivePackages(),
     getSettings(),
   ]);
   return (
@@ -30,6 +31,8 @@ async function Flow({ searchParams }: Pick<PageProps<"/book">, "searchParams">) 
       today={todayIn(settings.timezone)}
       maxDaysAhead={settings.max_days_ahead}
       phones={[settings.phone, settings.phone_alt].filter(Boolean)}
+      packages={packages}
+      whatsapp={settings.whatsapp}
       initialServiceId={typeof service === "string" ? service : undefined}
     />
   );
