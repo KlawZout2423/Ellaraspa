@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { Reveal } from "@/components/motion";
 import { PageHeader, PanelSkeleton } from "@/components/ui";
 import { requireOwner } from "@/lib/auth";
+import { getSettings } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import type { Profile } from "@/lib/types";
+import { formatDate } from "@/lib/time";
+import type { Profile, Therapist } from "@/lib/types";
 import { AddStaffForm, StaffRowControls } from "./staff-controls";
+import { AddTherapistForm, TherapistRowControls } from "./therapist-controls";
 
 export const metadata: Metadata = { title: "Staff" };
 
@@ -27,13 +30,21 @@ export default function StaffPage() {
 async function StaffList() {
   const me = await requireOwner();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .order("active", { ascending: false })
-    .order("full_name");
+  const [{ data, error }, { data: therapistData, error: therapistError }, settings] = await Promise.all([
+    supabase.from("profiles").select("*").order("active", { ascending: false }).order("full_name"),
+    supabase
+      .from("therapists")
+      .select("*")
+      .order("active", { ascending: false })
+      .order("sort_order")
+      .order("full_name"),
+    getSettings(),
+  ]);
   if (error) throw new Error(error.message);
+  if (therapistError) throw new Error(therapistError.message);
   const staff = (data ?? []) as Profile[];
+  const therapists = (therapistData ?? []) as Therapist[];
+  const staffName = new Map(staff.map((p) => [p.id, p.full_name]));
 
   return (
     <>
@@ -53,6 +64,38 @@ async function StaffList() {
             {p.id !== me.id && <StaffRowControls profile={p} />}
           </div>
         ))}
+      </section>
+      <section className="card">
+        <div className="px-6 pt-6 pb-4">
+          <h2 className="font-display text-xl text-forest-900">Therapists</h2>
+          <p className="mt-1 text-sm text-stone-500">
+            Therapists don&apos;t sign in. Reception chooses who does each session, and can add a new name while
+            doing it.
+          </p>
+        </div>
+        {therapists.length > 0 && (
+          <div className="divide-y divide-cream-200 border-y border-cream-200">
+            {therapists.map((t) => {
+              const addedBy = t.created_by ? staffName.get(t.created_by) : undefined;
+              const added = formatDate(t.created_at, settings.timezone, "short");
+              return (
+                <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+                  <div className={t.active ? "" : "opacity-60"}>
+                    <p className="font-medium text-forest-900">
+                      {t.full_name}
+                      {!t.active && <span className="ml-2 text-xs text-stone-500">Switched off</span>}
+                    </p>
+                    <p className="text-sm text-stone-500">{addedBy ? `Added by ${addedBy} · ${added}` : `Added ${added}`}</p>
+                  </div>
+                  <TherapistRowControls key={t.full_name} therapist={t} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className="p-6">
+          <AddTherapistForm />
+        </div>
       </section>
       <section className="card p-6">
         <h2 className="font-display text-xl text-forest-900">Add a staff member</h2>
