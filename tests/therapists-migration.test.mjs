@@ -10,7 +10,7 @@ test("0010 creates therapists with a case-insensitive unique name and no delete"
   const s = sql();
   assert.ok(s.includes("create table if not exists public.therapists"));
   assert.ok(s.includes("therapists_name_uniq"));
-  assert.ok(s.includes("lower(trim(full_name))"));
+  assert.ok(s.includes("lower(regexp_replace(trim(full_name), '\\s+', ' ', 'g'))"));
   assert.doesNotMatch(s, /grant[^;]*\b(insert|delete)\b[^;]*public\.therapists\b/i);
 });
 
@@ -59,4 +59,8 @@ test("0010 exposes the four functions to signed-in staff only", () => {
     assert.ok(s.includes(`revoke execute on function public.${sig} from public, anon`), `revoke ${sig}`);
     assert.ok(s.includes(`grant execute on function public.${sig} to authenticated`), `grant ${sig}`);
   }
+});
+
+test("0010 lets reception only cancel a no-show, so it can't become a counted session", () => {
+  assert.ok(sql().includes("old.status = 'no_show' and new.status <> 'cancelled'"));
 });

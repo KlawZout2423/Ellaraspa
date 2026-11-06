@@ -14,9 +14,10 @@ create table if not exists public.therapists (
   created_at timestamptz not null default now()
 );
 
--- Two "Ama"s would look the same in the picker.
+-- Two "Ama"s would look the same in the picker. Capitals and extra spaces don't count,
+-- so "Ama K." and "ama  k." are one person (and one set of bonus counts).
 create unique index if not exists therapists_name_uniq
-  on public.therapists (lower(trim(full_name)));
+  on public.therapists (lower(regexp_replace(trim(full_name), '\s+', ' ', 'g')));
 
 alter table public.therapists enable row level security;
 
@@ -62,8 +63,14 @@ begin
       raise exception 'THERAPIST_REQUIRED';
     end if;
     -- Edits made in the SQL editor have no signed-in user and are left alone.
-    if old.status = 'completed' and auth.uid() is not null and not public.is_owner() then
-      raise exception 'SESSION_LOCKED';
+    if auth.uid() is not null and not public.is_owner() then
+      if old.status = 'completed' then
+        raise exception 'SESSION_LOCKED';
+      end if;
+      -- Reception may cancel a no-show (to free the bed) but never revive or complete it.
+      if old.status = 'no_show' and new.status <> 'cancelled' then
+        raise exception 'SESSION_LOCKED';
+      end if;
     end if;
   end if;
   return new;
@@ -84,7 +91,7 @@ returns jsonb
 language plpgsql security definer set search_path = public
 as $$
 declare
-  v_name text := trim(coalesce(p_full_name, ''));
+  v_name text := regexp_replace(trim(coalesce(p_full_name, '')), '\s+', ' ', 'g');
   t public.therapists;
 begin
   if not public.is_staff() then
@@ -94,7 +101,7 @@ begin
     raise exception 'THERAPIST_NAME_INVALID';
   end if;
 
-  select * into t from public.therapists where lower(trim(full_name)) = lower(v_name);
+  select * into t from public.therapists where lower(regexp_replace(trim(full_name), '\s+', ' ', 'g')) = lower(v_name);
   if found then
     if not t.active then
       raise exception 'THERAPIST_SWITCHED_OFF';
@@ -109,7 +116,7 @@ begin
 exception
   when unique_violation then
     -- Someone added the same name a moment ago: use theirs.
-    select * into t from public.therapists where lower(trim(full_name)) = lower(v_name);
+    select * into t from public.therapists where lower(regexp_replace(trim(full_name), '\s+', ' ', 'g')) = lower(v_name);
     return jsonb_build_object('id', t.id, 'created', false);
 end
 $$;
