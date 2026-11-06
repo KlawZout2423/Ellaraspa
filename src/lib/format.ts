@@ -56,7 +56,19 @@ const ERRORS: Record<string, string> = {
   REQUEST_EXISTS: "We already have a request for this booking. The spa will contact you soon.",
   REQUEST_NOT_OPEN: "This booking can no longer be changed online. Please call us.",
   REQUEST_INVALID: "Please choose whether to cancel or change your booking.",
+  THERAPIST_BUSY: "That therapist already has a guest at this time.",
+  THERAPIST_REQUIRED: "Choose the therapist first.",
+  THERAPIST_INACTIVE: "That therapist has been switched off.",
+  THERAPIST_LOCKED: "Only the owner can change the therapist on a finished session.",
+  THERAPIST_NAME_INVALID: "Enter the therapist's name (2 to 100 characters).",
+  THERAPIST_SWITCHED_OFF:
+    "A therapist with that name has been switched off. Ask the owner to switch them back on.",
+  CHECKIN_NOT_ALLOWED: "Only confirmed bookings can be checked in.",
+  SESSION_LOCKED: "Only the owner can reopen a finished session.",
+  therapists_name_uniq: "There's already a therapist with that name.",
 };
+
+const ERROR_CODES = Object.keys(ERRORS).sort((a, b) => b.length - a.length);
 
 export const STAFF_KEY_ERROR =
   "New accounts can't be created because SUPABASE_SERVICE_ROLE_KEY is missing or wrong on this site. Correct it in the hosting settings and redeploy.";
@@ -78,7 +90,8 @@ export function staffAccountError(error: { status?: number; code?: string; messa
 /** Turn a database error into a message a person can act on. */
 export function friendlyError(error: { message?: string } | null | undefined): string {
   const message = error?.message ?? "";
-  for (const code of Object.keys(ERRORS)) {
+  // Longest first, so CHECKIN_NOT_ALLOWED isn't read as NOT_ALLOWED.
+  for (const code of ERROR_CODES) {
     if (message.includes(code)) return ERRORS[code];
   }
   if (message.includes("fetch failed")) {

@@ -23,7 +23,8 @@ function refresh() {
 // Bookings
 // ---------------------------------------------------------------------------
 
-const STATUSES: BookingStatus[] = ["confirmed", "arrived", "completed", "cancelled", "no_show"];
+// Checking in goes through checkInBooking, which also records the therapist.
+const STATUSES: BookingStatus[] = ["confirmed", "completed", "cancelled", "no_show"];
 
 export async function setBookingStatus(id: string, status: BookingStatus): Promise<ActionResult> {
   const auth = await staffOrError();
@@ -31,11 +32,7 @@ export async function setBookingStatus(id: string, status: BookingStatus): Promi
   if (!STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
 
   const supabase = await createClient();
-  const updatePayload: Record<string, unknown> = { status };
-  if (status === "arrived") {
-    updatePayload.checked_in_at = new Date().toISOString();
-  }
-  const { error } = await supabase.from("bookings").update(updatePayload).eq("id", id);
+  const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
   if (error) return { ok: false, error: friendlyError(error) };
   refresh();
   return { ok: true };
@@ -47,10 +44,159 @@ export async function rescheduleBooking(id: string, startAt: string): Promise<Ac
   if (!z.iso.datetime().safeParse(startAt).success) return { ok: false, error: "Choose a new time." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("reschedule_booking", { p_booking_id: id, p_start_at: startAt });
+  const { data: therapistCleared, error } = await supabase.rpc("reschedule_booking", {
+    p_booking_id: id,
+    p_start_at: startAt,
+  });
   if (error) return { ok: false, error: friendlyError(error) };
   refresh();
-  return { ok: true, message: "Booking moved." };
+  return {
+    ok: true,
+    message: therapistCleared
+      ? "Booking moved. The therapist is busy at the new time, so choose another."
+      : "Booking moved.",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Therapists. Reception adds and assigns them; only the owner renames or switches them off.
+// ---------------------------------------------------------------------------
+
+const therapistName = z
+  .string()
+  .trim()
+  .min(2, "Enter the therapist's name (2 to 100 characters).")
+  .max(100, "Enter the therapist's name (2 to 100 characters).");
+
+async function addTherapistRow(name: string): Promise<{ id: string; created: boolean } | { error: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("add_therapist", { p_full_name: name });
+  if (error) return { error: friendlyError(error) };
+  return data as { id: string; created: boolean };
+}
+
+export async function addTherapist(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const auth = await staffOrError();
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const parsed = therapistName.safeParse(formData.get("full_name") ?? "");
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const result = await addTherapistRow(parsed.data);
+  if ("error" in result) return { ok: false, error: result.error };
+  refresh();
+  return {
+    ok: true,
+    message: result.created ? `${parsed.data} added.` : `${parsed.data} is already on the list.`,
+  };
+}
+
+/** Adds a therapist who isn't on the list yet and puts them on this booking. */
+export async function addTherapistToBooking(bookingId: string, name: string): Promise<ActionResult> {
+  const auth = await staffOrError();
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (!z.uuid().safeParse(bookingId).success) return { ok: false, error: "Booking not found." };
+
+  const parsed = therapistName.safeParse(name);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const result = await addTherapistRow(parsed.data);
+  if ("error" in result) return { ok: false, error: result.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("assign_therapist", {
+    p_booking_id: bookingId,
+    p_therapist_id: result.id,
+  });
+  refresh();
+  if (error) return { ok: false, error: friendlyError(error) };
+  return { ok: true, message: "Therapist saved." };
+}
+
+export async function assignTherapist(bookingId: string, therapistId: string | null): Promise<ActionResult> {
+  const auth = await staffOrError();
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (!z.uuid().safeParse(bookingId).success) return { ok: false, error: "Booking not found." };
+  if (therapistId !== null && !z.uuid().safeParse(therapistId).success) {
+    return { ok: false, error: "Choose the therapist first." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("assign_therapist", {
+    p_booking_id: bookingId,
+    p_therapist_id: therapistId,
+  });
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true, message: "Therapist saved." };
+}
+
+export async function checkInBooking(bookingId: string, therapistId: string): Promise<ActionResult> {
+  const auth = await staffOrError();
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (!z.uuid().safeParse(bookingId).success) return { ok: false, error: "Booking not found." };
+  if (!z.uuid().safeParse(therapistId).success) return { ok: false, error: "Choose the therapist first." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("check_in_booking", {
+    p_booking_id: bookingId,
+    p_therapist_id: therapistId,
+  });
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true };
+}
+
+export async function updateTherapist(
+  id: string,
+  changes: { full_name?: string; active?: boolean; sort_order?: number },
+): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Therapist not found." };
+
+  const parsed = z
+    .object({
+      full_name: therapistName.optional(),
+      active: z.boolean().optional(),
+      sort_order: z.number().int().min(-1000).max(1000).optional(),
+    })
+    .safeParse(changes);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("therapists").update(parsed.data).eq("id", id);
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true, message: parsed.data.full_name ? "Name saved." : undefined };
+}
+
+const optionalTarget = (max: number, message: string) =>
+  z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.coerce.number({ message }).int(message).min(1, message).max(max, message).nullable(),
+  );
+
+const targetsSchema = z.object({
+  sessions_per_month: optionalTarget(999, "Sessions a month must be a whole number from 1 to 999, or left blank."),
+  days_per_month: optionalTarget(31, "Days a month must be a whole number from 1 to 31, or left blank."),
+});
+
+export async function saveBonusTargets(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const parsed = targetsSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("bonus_targets")
+    .update({ ...parsed.data, updated_at: new Date().toISOString() })
+    .eq("id", 1);
+  if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true, message: "Targets saved." };
 }
 
 /** Records that staff have seen a new booking, or reached out to its guest. */

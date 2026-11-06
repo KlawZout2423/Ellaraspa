@@ -48,3 +48,27 @@ test("anything else keeps the general message", () => {
     "Could not create the account. Please try again.",
   );
 });
+
+test("therapist errors read as plain sentences", async () => {
+  const { friendlyError } = await import("../src/lib/format.ts");
+  const cases = [
+    ["THERAPIST_BUSY", "That therapist already has a guest at this time."],
+    ["THERAPIST_REQUIRED", "Choose the therapist first."],
+    ["THERAPIST_INACTIVE", "That therapist has been switched off."],
+    ["THERAPIST_LOCKED", "Only the owner can change the therapist on a finished session."],
+    ["THERAPIST_NAME_INVALID", "Enter the therapist's name (2 to 100 characters)."],
+    [
+      "THERAPIST_SWITCHED_OFF",
+      "A therapist with that name has been switched off. Ask the owner to switch them back on.",
+    ],
+    ["CHECKIN_NOT_ALLOWED", "Only confirmed bookings can be checked in."],
+    ["SESSION_LOCKED", "Only the owner can reopen a finished session."],
+    [
+      'duplicate key value violates unique constraint "therapists_name_uniq"',
+      "There's already a therapist with that name.",
+    ],
+  ];
+  for (const [message, expected] of cases) {
+    assert.equal(friendlyError({ message }), expected, message);
+  }
+});
