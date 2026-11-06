@@ -9,9 +9,11 @@ export function formatMoney(amount: number, currency: string): string {
   }).format(amount);
 }
 
+export const ASK_FOR_PRICE = "Ask for price";
+
 /** A price for customers. Services the owner hasn't priced yet show as an enquiry. */
 export function formatPrice(amount: number, currency: string): string {
-  return amount > 0 ? formatMoney(amount, currency) : "Ask for price";
+  return amount > 0 ? formatMoney(amount, currency) : ASK_FOR_PRICE;
 }
 
 /** Where a booking takes place, for staff. */

@@ -42,7 +42,9 @@ test("Guest Journey Flow Integrity - Links and Parameters", () => {
   // 1. Home page must link to treatments anchor and booking
   const homeContent = fs.readFileSync(path.resolve(process.cwd(), "src/app/(site)/page.tsx"), "utf8");
   assert.ok(homeContent.includes('href="/book"'), "Home page must have /book CTA");
-  assert.ok(homeContent.includes('href={`/book?service=${s.id}`}'), "Treatment cards must link with service query param");
+  // Treatments open a pop-up whose "Book this treatment" carries the service.
+  const sheet = fs.readFileSync(path.resolve(process.cwd(), "src/components/detail-sheet.tsx"), "utf8");
+  assert.ok(sheet.includes('href={`/book?service=${item.id}`}'), "Book this treatment must link with service query param");
   assert.ok(homeContent.includes('id="treatments"'), "Treatments section must have id anchor");
 
   // 2. Navigation must include all main pages

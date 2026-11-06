@@ -3,20 +3,17 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CandleRoom } from "@/components/home/candle-room";
 import { GoldLine } from "@/components/home/gold-line";
-import { PackageList } from "@/components/home/package-list";
 import { PromiseDrift } from "@/components/home/promise-drift";
 import { RingStage } from "@/components/home/ring-stage";
 import { TreatmentPicker } from "@/components/home/treatment-picker";
-import { ArchSwiper, TreatmentReader } from "@/components/home/treatments";
+import { HomeMenu } from "@/components/home/home-menu";
 import { Reveal } from "@/components/motion";
 import { SocialLinks } from "@/components/social-links";
 import { BRAND, needsOf } from "@/lib/brand";
 import { telHref } from "@/lib/contact";
 import { getActivePackages, getActiveServices, getSettings } from "@/lib/data";
-import { formatMoney, formatPrice } from "@/lib/format";
+import { menuItems } from "@/lib/menu";
 import { serviceImage } from "@/lib/service-images";
-
-const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
 const RING_WORDS = (
   <>
@@ -106,15 +103,12 @@ export default function HomePage() {
         </PromiseDrift>
 
         <section id="treatments" className="scroll-mt-(--head)">
-          <Reveal fallback={<div className="mx-(--pad) mt-20 h-[70vh] skeleton rounded-2xl" />}>
-            <Treatments />
-          </Reveal>
-        </section>
-
-        <section id="packages" className="scroll-mt-(--head)">
-          <Reveal fallback={<div className="mx-(--pad) mt-20 h-[32rem] skeleton rounded-2xl" />}>
-            <Packages />
-          </Reveal>
+          {/* Packages now sit in this list too, so the menu's Packages link lands here. */}
+          <div id="packages" className="scroll-mt-(--head)">
+            <Reveal fallback={<div className="mx-(--pad) mt-20 h-[70vh] skeleton rounded-2xl" />}>
+              <Treatments />
+            </Reveal>
+          </div>
         </section>
       </div>
 
@@ -168,84 +162,16 @@ async function LivePhones() {
 }
 
 async function Treatments() {
-  const [services, settings] = await Promise.all([getActiveServices(), getSettings()]);
-  if (services.length === 0) {
+  const [services, packages, settings] = await Promise.all([getActiveServices(), getActivePackages(), getSettings()]);
+  if (services.length === 0 && packages.length === 0) {
     return <p className="px-(--pad) pt-20 text-stone-600">Our treatment menu is being updated. Please check back soon.</p>;
   }
   return (
-    <>
-      <TreatmentReader pictures={services.map((s) => serviceImage(s.name))}>
-        <p className="eyebrow mb-6">Our services</p>
-        {services.map((s, i) => (
-          <article key={s.id} data-entry="" className="reader-entry">
-            <span className="font-display text-2xl text-gold-600 italic">{NUMERALS[i] ?? i + 1}</span>
-            <h3 className="font-display text-6xl leading-none font-light text-forest-800 lg:text-7xl xl:text-8xl">
-              {s.name}
-            </h3>
-            <p className="text-stone-600">{s.description}</p>
-            {s.price > 0 && <p className="font-medium text-forest-900">{formatMoney(s.price, settings.currency)}</p>}
-            <Link href={`/book?service=${s.id}`} className="reader-link text-xs font-medium tracking-[0.2em] uppercase">
-              Book <span aria-hidden="true">→</span>
-            </Link>
-          </article>
-        ))}
-      </TreatmentReader>
-
-      <ArchSwiper
-        title={
-          <div className="mb-8 flex items-center justify-center gap-4">
-            <span aria-hidden="true" className="h-px w-16 bg-gold-500/40" />
-            <h3 className="font-display text-4xl font-light whitespace-nowrap text-forest-800">Our services</h3>
-            <span aria-hidden="true" className="h-px w-16 bg-gold-500/40" />
-          </div>
-        }
-      >
-        {services.map((s, i) => (
-          <li key={s.id} className="arch-card" data-lit={i === 0 ? "" : undefined}>
-            <Link href={`/book?service=${s.id}`} className="block">
-              <span className="arch-photo block">
-                <Image src={serviceImage(s.name)} alt="" fill sizes="62vw" className="object-cover" />
-              </span>
-              <span className="mt-5 block font-display text-3xl leading-tight font-light text-forest-800">{s.name}</span>
-              <span className="mt-1 block text-sm text-stone-600">{s.description}</span>
-              {s.price > 0 && (
-                <span className="mt-1 block text-sm font-medium text-forest-900">
-                  {formatMoney(s.price, settings.currency)}
-                </span>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ArchSwiper>
-    </>
-  );
-}
-
-async function Packages() {
-  const [packages, settings] = await Promise.all([getActivePackages(), getSettings()]);
-  if (packages.length === 0) return null;
-  return (
-    <div className="px-(--pad) pt-[clamp(4.5rem,8vw,7.5rem)]">
-      <div className="mb-12 text-center">
-        <p className="eyebrow">Packages</p>
-        <h2 className="mt-3 font-display text-5xl font-light text-forest-800 sm:text-6xl lg:text-7xl">
-          Stay a little <em className="text-gold-600">longer</em>
-        </h2>
-      </div>
-      <PackageList
-        packages={packages.map((p) => ({
-          id: p.id,
-          name: p.name,
-          label: p.label,
-          description: p.description,
-          includes: p.includes,
-          price: formatPrice(p.price, settings.currency),
-          image: p.image,
-        }))}
-        phone={settings.phone}
-        whatsapp={settings.whatsapp}
-      />
-    </div>
+    <HomeMenu
+      items={menuItems(services, packages, settings.currency)}
+      phone={settings.phone}
+      whatsapp={settings.whatsapp}
+    />
   );
 }
 
