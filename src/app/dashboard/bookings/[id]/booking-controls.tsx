@@ -3,8 +3,17 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { getAvailability } from "@/lib/booking-actions";
 import { addDays, formatTime } from "@/lib/time";
-import type { ActionResult, Booking, BookingStatus, Slot } from "@/lib/types";
-import { rescheduleBooking, setBookingStatus, updateBookingDetails } from "../../actions";
+import type { ActionResult, Booking, BookingStatus, Slot, Therapist } from "@/lib/types";
+import {
+  addTherapistToBooking,
+  assignTherapist,
+  checkInBooking,
+  rescheduleBooking,
+  setBookingStatus,
+  updateBookingDetails,
+} from "../../actions";
+
+const NEW_THERAPIST = "__new";
 
 function Feedback({ result }: { result: ActionResult | null }) {
   if (!result) return null;
@@ -17,18 +26,53 @@ function Feedback({ result }: { result: ActionResult | null }) {
   );
 }
 
-export function StatusActions({ id, status, started }: { id: string; status: BookingStatus; started: boolean }) {
+type TherapistOption = Pick<Therapist, "id" | "full_name" | "active">;
+
+export function StatusActions({
+  id,
+  status,
+  started,
+  therapistId,
+  therapists,
+  busyIds,
+  isOwner,
+  setByNote,
+}: {
+  id: string;
+  status: BookingStatus;
+  started: boolean;
+  therapistId: string | null;
+  /** Active therapists, plus the booking's own therapist even if switched off. */
+  therapists: TherapistOption[];
+  /** Therapists already with another guest at this hour. */
+  busyIds: string[];
+  isOwner: boolean;
+  setByNote: string | null;
+}) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
+  const [picked, setPicked] = useState(therapistId ?? "");
+  const [newName, setNewName] = useState("");
 
-  function change(next: BookingStatus, confirmText?: string) {
+  function run(action: () => Promise<ActionResult>, confirmText?: string) {
     if (confirmText && !window.confirm(confirmText)) return;
-    start(async () => setResult(await setBookingStatus(id, next)));
+    start(async () => setResult(await action()));
   }
+  const change = (next: BookingStatus, confirmText?: string) => run(() => setBookingStatus(id, next), confirmText);
 
   if (status === "cancelled") {
     return <p className="text-sm text-stone-500">This booking was cancelled and can no longer be changed.</p>;
   }
+
+  const live = status === "confirmed" || status === "arrived";
+  const showPicker = live || isOwner;
+  const pickedTherapist = picked !== "" && picked !== NEW_THERAPIST;
+  const savedAndPicked = therapistId !== null && picked === therapistId;
+  const hint = !pickedTherapist
+    ? "Choose the therapist first."
+    : !savedAndPicked
+      ? "Save the therapist before marking the session completed."
+      : null;
 
   return (
     <div className="space-y-3">
@@ -39,21 +83,85 @@ export function StatusActions({ id, status, started }: { id: string; status: Boo
         </div>
       )}
 
+      {showPicker && (
+        <div className="space-y-2">
+          <label className="label" htmlFor="therapist">
+            Therapist
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <select
+              id="therapist"
+              className="field w-auto"
+              value={picked}
+              disabled={pending}
+              onChange={(e) => {
+                setPicked(e.target.value);
+                setResult(null);
+              }}
+            >
+              <option value="">Choose a therapist…</option>
+              {therapists.map((t) => {
+                const busy = busyIds.includes(t.id) && t.id !== therapistId;
+                return (
+                  <option key={t.id} value={t.id} disabled={busy}>
+                    {t.full_name}
+                    {!t.active ? " (switched off)" : ""}
+                    {busy ? " — busy at this time" : ""}
+                  </option>
+                );
+              })}
+              <option value={NEW_THERAPIST}>+ Add a new therapist</option>
+            </select>
+            {picked === NEW_THERAPIST ? (
+              <>
+                <input
+                  className="field w-48"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Their name"
+                  aria-label="New therapist's name"
+                  maxLength={100}
+                  disabled={pending}
+                />
+                <button
+                  className="btn-outline btn-sm"
+                  disabled={pending || newName.trim().length < 2}
+                  onClick={() => run(() => addTherapistToBooking(id, newName))}
+                >
+                  Add
+                </button>
+              </>
+            ) : (
+              picked !== (therapistId ?? "") && (
+                <button
+                  className="btn-outline btn-sm"
+                  disabled={pending}
+                  onClick={() => run(() => assignTherapist(id, picked || null))}
+                >
+                  Save therapist
+                </button>
+              )
+            )}
+          </div>
+          {setByNote && <p className="text-xs text-stone-500">{setByNote}</p>}
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2">
         {status === "confirmed" && (
           <button
             className="btn btn-sm bg-forest-800 text-cream-50 hover:bg-forest-900 shadow-xs"
-            disabled={pending}
-            onClick={() => change("arrived")}
+            disabled={pending || !pickedTherapist}
+            onClick={() => run(() => checkInBooking(id, picked))}
           >
             ✓ Check in (Customer arrived)
           </button>
         )}
 
-        {(status === "arrived" || status === "confirmed") && (
+        {live && (
           <button
             className="btn-primary btn-sm"
-            disabled={pending}
+            disabled={pending || !savedAndPicked}
             onClick={() => change("completed")}
           >
             Mark session completed
@@ -76,7 +184,7 @@ export function StatusActions({ id, status, started }: { id: string; status: Boo
           </button>
         )}
 
-        {status === "completed" && (
+        {status === "completed" && isOwner && (
           <button className="btn-outline btn-sm" disabled={pending} onClick={() => change("confirmed")}>
             Back to confirmed
           </button>
@@ -92,6 +200,7 @@ export function StatusActions({ id, status, started }: { id: string; status: Boo
           </button>
         )}
       </div>
+      {live && hint && <p className="text-xs text-stone-500">{hint}</p>}
       <Feedback result={result} />
     </div>
   );

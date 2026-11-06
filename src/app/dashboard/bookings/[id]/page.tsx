@@ -10,7 +10,7 @@ import { bedLabel, formatMoney } from "@/lib/format";
 import { confirmationMessage, reminderMessage } from "@/lib/messages";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatTime, localDateOf, nowMs, todayIn } from "@/lib/time";
-import type { Booking, BookingRequest } from "@/lib/types";
+import type { Booking, BookingRequest, Therapist } from "@/lib/types";
 import { RequestActions, WhatsAppButton } from "../../follow-up";
 import { DetailsForm, RescheduleForm, StatusActions } from "./booking-controls";
 
@@ -34,21 +34,46 @@ export default function BookingPage({ params }: PageProps<"/dashboard/bookings/[
 }
 
 async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id]">, "params">) {
-  await requireStaff();
+  const staff = await requireStaff();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data }, { data: requestData }, settings] = await Promise.all([
-    supabase.from("bookings").select("*").eq("id", id).maybeSingle(),
+  const [{ data }, { data: requestData }, { data: therapistData }, settings] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select(
+        "*, therapist:therapists(full_name, active), setter:profiles!bookings_therapist_set_by_fkey(full_name)",
+      )
+      .eq("id", id)
+      .maybeSingle(),
     supabase.from("booking_requests").select("*").eq("booking_id", id).eq("status", "open").maybeSingle(),
+    supabase.from("therapists").select("id, full_name, active").eq("active", true).order("sort_order").order("full_name"),
     getSettings(),
   ]);
-  const booking = data as Booking | null;
+  const booking = data as (Booking & { setter: { full_name: string } | null }) | null;
   if (!booking) notFound();
   const request = requestData as BookingRequest | null;
 
+  // Who can be chosen: everyone active, plus this booking's therapist even if switched off.
+  const therapists = (therapistData ?? []) as Pick<Therapist, "id" | "full_name" | "active">[];
+  if (booking.therapist_id && booking.therapist && !therapists.some((t) => t.id === booking.therapist_id)) {
+    therapists.push({ id: booking.therapist_id, ...booking.therapist });
+  }
+  const { data: busyData } = await supabase
+    .from("bookings")
+    .select("therapist_id")
+    .eq("start_at", booking.start_at)
+    .neq("id", booking.id)
+    .not("status", "in", "(cancelled,no_show)")
+    .not("therapist_id", "is", null);
+  const busyIds = (busyData ?? []).map((b) => b.therapist_id as string);
+
   const tz = settings.timezone;
+  const setByNote =
+    booking.therapist_id && booking.therapist_set_at
+      ? `Set by ${booking.setter?.full_name ?? "staff"} · ${formatDate(booking.therapist_set_at, tz, "short")}, ${formatTime(booking.therapist_set_at, tz)}`
+      : null;
   const date = localDateOf(booking.start_at, tz);
   const started = new Date(booking.start_at).getTime() <= nowMs();
   const details = {
@@ -84,6 +109,16 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
           <Item label="Date" value={formatDate(booking.start_at, tz)} />
           <Item label="Time" value={`${formatTime(booking.start_at, tz)} – ${formatTime(booking.end_at, tz)}`} />
           <Item label="Bed" value={bedLabel(booking.room, settings.capacity)} />
+          <Item
+            label="Therapist"
+            value={
+              booking.therapist ? (
+                `${booking.therapist.full_name}${booking.therapist.active ? "" : " (switched off)"}`
+              ) : (
+                <span className="text-stone-400">Not chosen yet</span>
+              )
+            }
+          />
           <Item label="Price" value={formatMoney(Number(booking.price), settings.currency)} />
           <Item
             label="Phone"
@@ -121,7 +156,17 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
             </section>
           )}
           <Panel title="Status">
-            <StatusActions id={booking.id} status={booking.status} started={started} />
+            <StatusActions
+              key={`${booking.therapist_id ?? ""}-${booking.status}`}
+              id={booking.id}
+              status={booking.status}
+              started={started}
+              therapistId={booking.therapist_id ?? null}
+              therapists={therapists}
+              busyIds={busyIds}
+              isOwner={staff.role === "owner"}
+              setByNote={setByNote}
+            />
           </Panel>
           {booking.status === "confirmed" && !started && (
             <Panel title="Message the guest">
