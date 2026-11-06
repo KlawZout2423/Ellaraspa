@@ -40,6 +40,8 @@ export type Service = {
   id: string;
   name: string;
   description: string;
+  /** "What to expect" lines for the pop-up. Missing before migration 0011. */
+  expect?: string[];
   price: number;
   active: boolean;
   sort_order: number;

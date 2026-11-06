@@ -113,3 +113,28 @@ test("Contact and Location are separate pages, and Packages is in the menu", () 
   assert.ok(read("src/app/(site)/page.tsx").includes('id="packages"'));
   assert.ok(read("src/app/dashboard/nav.tsx").includes('href: "/dashboard/packages"'));
 });
+
+test("0011 adds an empty What to expect list to every treatment, safely twice", () => {
+  assert.ok(
+    read("supabase/migrations/0011_treatment_expect.sql").includes(
+      "alter table public.services add column if not exists expect text[] not null default '{}'",
+    ),
+  );
+});
+
+test("What to expect is one line per item, blank lines and bullets dropped", async () => {
+  const { expectField } = await import("../src/lib/package-rules.ts");
+  assert.deepEqual(expectField.parse("Warm towels\n- Tea after\n\n"), ["Warm towels", "Tea after"]);
+});
+
+test("What to expect can be left empty", async () => {
+  const { expectField } = await import("../src/lib/package-rules.ts");
+  assert.deepEqual(expectField.parse(""), []);
+});
+
+test("What to expect allows at most 10 lines of 120 characters", async () => {
+  const { expectField } = await import("../src/lib/package-rules.ts");
+  const eleven = Array.from({ length: 11 }, (_, i) => `Step ${i + 1}`).join("\n");
+  assert.equal(expectField.safeParse(eleven).error?.issues[0].message, "List at most 10 things to expect.");
+  assert.equal(expectField.safeParse("x".repeat(121)).error?.issues[0].message, "Keep each line under 120 characters.");
+});

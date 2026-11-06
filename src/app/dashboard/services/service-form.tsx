@@ -56,6 +56,18 @@ export function ServiceForm({ service }: { service?: Service }) {
           defaultValue={service?.description}
         />
       </div>
+      <div className="sm:col-span-3">
+        <label className="label" htmlFor={`expect-${key}`}>
+          What to expect (one per line)
+        </label>
+        <textarea
+          id={`expect-${key}`}
+          name="expect"
+          className="field min-h-24"
+          placeholder={"We ask about pressure and areas to focus on\n60 minutes on the table\nTea and quiet time after"}
+          defaultValue={service?.expect?.join("\n")}
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
         <label className="flex items-center gap-2 text-sm text-forest-800">
           <input

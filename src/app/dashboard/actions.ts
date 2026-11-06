@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getStaff, type Staff } from "@/lib/auth";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
-import { packageSchema } from "@/lib/package-rules";
+import { expectField, packageSchema } from "@/lib/package-rules";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { ActionResult, BookingStatus } from "@/lib/types";
 
@@ -268,6 +268,7 @@ const serviceSchema = z.object({
   id: z.union([z.literal(""), z.uuid()]),
   name: z.string().trim().min(2, "Give the service a name.").max(80),
   description: z.string().trim().max(300),
+  expect: expectField,
   price: z.coerce.number({ message: "Enter a price." }).min(0, "Price can't be negative."),
   sort_order: z.coerce.number().int().default(0),
   active: z.string().optional(),

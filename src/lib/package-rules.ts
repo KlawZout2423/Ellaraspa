@@ -1,6 +1,17 @@
 import { z } from "zod";
 import { includesFrom, packagePhoto } from "./packages.ts";
 
+/** A treatment's "What to expect": one line per item in the dashboard, may be left empty. */
+export const expectField = z
+  .string()
+  .default("")
+  .transform(includesFrom)
+  .pipe(
+    z
+      .array(z.string().max(120, "Keep each line under 120 characters."))
+      .max(10, "List at most 10 things to expect."),
+  );
+
 /** What the owner fills in on the dashboard's Packages page. */
 export const packageSchema = z.object({
   id: z.union([z.literal(""), z.uuid()]),
