@@ -7,7 +7,9 @@ import { getSettings } from "@/lib/data";
 import { formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, dayRange, formatDate, formatHour, localHourOf, todayIn } from "@/lib/time";
+import { currentMonth, isMonthString } from "@/lib/therapist-report";
 import type { Booking } from "@/lib/types";
+import { TherapistSection } from "./therapist-section";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -32,6 +34,8 @@ async function Report({ searchParams }: Pick<PageProps<"/dashboard/reports">, "s
   const days = RANGES.find((r) => String(r) === params.days) ?? 30;
   const tz = settings.timezone;
   const today = todayIn(tz);
+  const thisMonth = currentMonth(tz);
+  const month = isMonthString(params.month) && params.month < thisMonth ? params.month : thisMonth;
   const firstDay = addDays(today, -(days - 1));
   const [from] = dayRange(firstDay, tz);
   const [, to] = dayRange(today, tz);
@@ -95,7 +99,7 @@ async function Report({ searchParams }: Pick<PageProps<"/dashboard/reports">, "s
           {RANGES.map((r) => (
             <Link
               key={r}
-              href={`/dashboard/reports?days=${r}`}
+              href={`/dashboard/reports?days=${r}&month=${month}`}
               className={`rounded-full px-4 py-1.5 ${r === days ? "bg-forest-800 text-cream-50" : "text-forest-800 hover:bg-cream-100"}`}
             >
               {r} days
@@ -179,6 +183,8 @@ async function Report({ searchParams }: Pick<PageProps<"/dashboard/reports">, "s
       </div>
       </div>
       </Swap>
+
+      <TherapistSection month={month} days={days} settings={settings} />
     </div>
   );
 }
