@@ -39,7 +39,8 @@ test("treatments come first, then packages", () => {
 });
 
 test("a treatment without expect gets an empty list", () => {
-  const { expect: _omit, ...row } = service();
+  const row = service();
+  delete row.expect; // a row from before migration 0011
   const [item] = menuItems([row], [], "GHS");
   assert.deepEqual(item.expect, []);
 });
