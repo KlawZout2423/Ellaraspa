@@ -42,7 +42,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
   const supabase = await createClient();
   let { data, error } = await supabase
     .from("bookings")
-    .select("*")
+    .select("*, therapist:therapists(full_name, active)")
     .gte("start_at", from)
     .lt("start_at", to)
     .order("start_at")
@@ -50,7 +50,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
   if (error && error.message.includes("fetch failed")) {
     const retry = await supabase
       .from("bookings")
-      .select("*")
+      .select("*, therapist:therapists(full_name, active)")
       .gte("start_at", from)
       .lt("start_at", to)
       .order("start_at")
@@ -227,6 +227,11 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                         <span className="inline-flex items-center gap-1 font-medium text-forest-800">
                           <span className="h-1.5 w-1.5 rounded-full bg-forest-600" />
                           {bedLabel(b.room, settings.capacity)}
+                          {b.therapist ? (
+                            <span>· {b.therapist.full_name}</span>
+                          ) : (
+                            <span className="font-normal text-stone-400">· No therapist</span>
+                          )}
                         </span>
                         <span className="font-medium text-forest-900">{formatMoney(Number(b.price), settings.currency)}</span>
                       </div>

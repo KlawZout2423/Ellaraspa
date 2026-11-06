@@ -48,7 +48,7 @@ async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings
 
   const supabase = await createClient();
   const nowIso = new Date().toISOString();
-  let query = supabase.from("bookings").select("*").limit(100);
+  let query = supabase.from("bookings").select("*, therapist:therapists(full_name, active)").limit(100);
 
   if (view === "cancelled") {
     query = query.eq("status", "cancelled").order("start_at", { ascending: false });
@@ -139,6 +139,7 @@ async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings
                     <span className="mt-0.5 flex items-center gap-2 text-xs text-stone-500">
                       <span className="font-mono text-[11px] text-stone-400">{b.reference}</span>
                       <span>· {bedLabel(b.room, settings.capacity)}</span>
+                      {b.therapist && <span>· {b.therapist.full_name}</span>}
                     </span>
                   </td>
                   <td className="px-4 py-3.5">
