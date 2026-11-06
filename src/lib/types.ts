@@ -64,8 +64,29 @@ export type Booking = {
   reminded_at?: string | null;
   terms_accepted_at?: string | null;
   terms_version?: string | null;
+  therapist_id?: string | null;
+  therapist_set_by?: string | null;
+  therapist_set_at?: string | null;
+  /** Embedded with `therapist:therapists(full_name, active)` when a query asks for it. */
+  therapist?: { full_name: string; active: boolean } | null;
   source: "online" | "staff";
   created_at: string;
+};
+
+/** Someone who gives treatments. Therapists don't sign in; reception assigns them. */
+export type Therapist = {
+  id: string;
+  full_name: string;
+  active: boolean;
+  sort_order: number;
+  created_by: string | null;
+  created_at: string;
+};
+
+/** The owner's monthly bonus targets. Null means no target. */
+export type BonusTargets = {
+  sessions_per_month: number | null;
+  days_per_month: number | null;
 };
 
 export type RequestKind = "cancel" | "change";
