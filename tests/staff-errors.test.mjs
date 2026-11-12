@@ -20,7 +20,7 @@ test("an email already in use says so", () => {
       code: "email_exists",
       message: "A user with this email address has already been registered",
     }),
-    "An account with this email already exists.",
+    "An account with this email already exists. If they're on the staff list as Deactivated, choose Reactivate instead.",
   );
 });
 
@@ -59,7 +59,7 @@ test("therapist errors read as plain sentences", async () => {
     ["THERAPIST_NAME_INVALID", "Enter the therapist's name (2 to 100 characters)."],
     [
       "THERAPIST_SWITCHED_OFF",
-      "A therapist with that name has been switched off. Ask the owner to switch them back on.",
+      "A therapist with that name has been switched off. The owner can switch them back on under Staff.",
     ],
     ["CHECKIN_NOT_ALLOWED", "Only confirmed bookings can be checked in."],
     ["SESSION_LOCKED", "Only the owner can reopen a finished session."],

@@ -84,7 +84,7 @@ export const getActiveServices = cache(async (): Promise<Service[]> => {
     return OWNER_SERVICES;
   }
 
-  return customerServices((data ?? []).map((s) => ({ ...s, price: Number(s.price) })));
+  return customerServices(data ?? []);
 });
 
 /**

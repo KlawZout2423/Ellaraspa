@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { getAvailability } from "@/lib/booking-actions";
+import { getStaffAvailability } from "@/lib/booking-actions";
+import { therapistLabel } from "@/lib/format";
 import { addDays, formatTime } from "@/lib/time";
 import type { ActionResult, Booking, BookingStatus, Slot, Therapist } from "@/lib/types";
 import {
@@ -104,8 +105,7 @@ export function StatusActions({
                 const busy = busyIds.includes(t.id) && t.id !== therapistId;
                 return (
                   <option key={t.id} value={t.id} disabled={busy}>
-                    {t.full_name}
-                    {!t.active ? " (switched off)" : ""}
+                    {therapistLabel(t)}
                     {busy ? " — busy at this time" : ""}
                   </option>
                 );
@@ -231,7 +231,7 @@ export function RescheduleForm({
   useEffect(() => {
     let current = true;
     startLoading(async () => {
-      const res = await getAvailability(date);
+      const res = await getStaffAvailability(date);
       if (!current) return;
       setSlots(res.ok ? res.slots.filter((s) => s.remaining > 0 && s.start !== currentStart) : []);
       setStartAt("");

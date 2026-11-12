@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { roleChangePrompt } from "@/lib/staff-rules";
 import type { ActionResult, Profile } from "@/lib/types";
 import { addStaff, updateStaff } from "../actions";
 
@@ -67,7 +68,10 @@ export function StaffRowControls({ profile }: { profile: Profile }) {
         className="field w-auto py-1.5"
         value={profile.role}
         disabled={pending}
-        onChange={(e) => apply({ role: e.target.value as Profile["role"] })}
+        onChange={(e) => {
+          const role = e.target.value as Profile["role"];
+          apply({ role }, roleChangePrompt(profile.full_name, role));
+        }}
         aria-label={`Role for ${profile.full_name}`}
       >
         <option value="receptionist">Receptionist</option>

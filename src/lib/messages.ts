@@ -8,13 +8,22 @@ type Details = {
   when: string;
   reference: string;
   address: string;
+  /** The guest's own booking page, from bookingLink(). Empty leaves the line out. */
+  link: string;
 };
+
+/** The guest's booking page: details, a change request, and feedback after the visit. */
+export function bookingLink(siteUrl: string, reference: string): string {
+  return `${siteUrl}/book/${reference}`;
+}
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
 const lines = (...parts: string[]) => parts.filter(Boolean).join("\n");
 
 const where = (address: string) => (address ? `Where: ${address}` : "");
+
+const yourBooking = (link: string) => (link ? `Your booking: ${link}` : "");
 
 export function confirmationMessage(d: Details): string {
   return lines(
@@ -23,6 +32,7 @@ export function confirmationMessage(d: Details): string {
     `When: ${d.when}`,
     where(d.address),
     `Reference: ${d.reference}`,
+    yourBooking(d.link),
     "We look forward to welcoming you.",
   );
 }
@@ -34,12 +44,22 @@ export function reminderMessage(d: Details): string {
     `When: ${d.when}`,
     where(d.address),
     `Reference: ${d.reference}`,
+    yourBooking(d.link),
     "If you can't make it, please let us know.",
   );
 }
 
+/** Sent after the visit. The booking page shows the feedback form once the visit is completed. */
+export function feedbackMessage(d: Details): string {
+  return lines(
+    `Hello ${firstName(d.customerName)}, thank you for visiting ${d.spaName}.`,
+    `We'd love to hear how your ${d.serviceName} went. It only takes a moment:`,
+    d.link,
+  );
+}
+
 /** Sent by the guest, so the spa hears about the booking straight away. */
-export function spaNoticeMessage(d: Details): string {
+export function spaNoticeMessage(d: Omit<Details, "link">): string {
   return lines(
     `Hello ${d.spaName}, I just booked online.`,
     `Name: ${d.customerName}`,

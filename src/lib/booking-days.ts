@@ -22,3 +22,11 @@ export function hasFreeTimes(slots: readonly Slot[] | null): boolean {
 export function slotsForDate(loaded: { date: string; slots: Slot[] } | null, date: string): Slot[] | null {
   return loaded && loaded.date === date ? loaded.slots : null;
 }
+
+const HOUR_MS = 3_600_000;
+
+/** Guests book an hour before it starts; staff can still fit a walk-in in until it ends. Same rule as the database. */
+export function stillBookable(start: string, now: number, forStaff: boolean): boolean {
+  const startMs = Date.parse(start);
+  return (forStaff ? startMs + HOUR_MS : startMs) > now;
+}

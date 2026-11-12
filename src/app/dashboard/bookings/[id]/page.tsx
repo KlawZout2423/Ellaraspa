@@ -6,8 +6,9 @@ import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { whatsappHref } from "@/lib/contact";
-import { bedLabel, formatMoney } from "@/lib/format";
-import { confirmationMessage, reminderMessage } from "@/lib/messages";
+import { bedLabel, formatMoney, therapistLabel } from "@/lib/format";
+import { bookingLink, confirmationMessage, feedbackMessage, reminderMessage } from "@/lib/messages";
+import { siteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatTime, localDateOf, nowMs, todayIn } from "@/lib/time";
 import type { Booking, BookingRequest, Therapist } from "@/lib/types";
@@ -39,7 +40,7 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data }, { data: requestData }, { data: therapistData }, settings] = await Promise.all([
+  const [{ data }, { data: requestData }, { data: therapistData }, { data: feedbackData }, settings] = await Promise.all([
     supabase
       .from("bookings")
       .select(
@@ -49,6 +50,7 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
       .maybeSingle(),
     supabase.from("booking_requests").select("*").eq("booking_id", id).eq("status", "open").maybeSingle(),
     supabase.from("therapists").select("id, full_name, active").eq("active", true).order("sort_order").order("full_name"),
+    supabase.from("feedback").select("id").eq("booking_id", id).maybeSingle(),
     getSettings(),
   ]);
   const booking = data as (Booking & { setter: { full_name: string } | null }) | null;
@@ -83,6 +85,7 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
     when: `${formatDate(booking.start_at, tz)} at ${formatTime(booking.start_at, tz)}`,
     reference: booking.reference,
     address: settings.address,
+    link: bookingLink(siteUrl(), booking.reference),
   };
 
   return (
@@ -113,7 +116,7 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
             label="Therapist"
             value={
               booking.therapist ? (
-                `${booking.therapist.full_name}${booking.therapist.active ? "" : " (switched off)"}`
+                therapistLabel(booking.therapist)
               ) : (
                 <span className="text-stone-400">Not chosen yet</span>
               )
@@ -186,6 +189,16 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
                   Send reminder
                 </WhatsAppButton>
               </div>
+            </Panel>
+          )}
+          {booking.status === "completed" && !feedbackData && (
+            <Panel title="Ask for feedback">
+              <p className="mb-3 text-sm text-stone-500">
+                Sends a thank-you with a link to their booking page, where they can rate the visit.
+              </p>
+              <WhatsAppButton href={whatsappHref(booking.customer_phone, feedbackMessage(details))}>
+                Ask for feedback
+              </WhatsAppButton>
             </Panel>
           )}
           {booking.status === "confirmed" && !started && (

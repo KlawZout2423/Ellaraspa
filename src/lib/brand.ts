@@ -52,19 +52,12 @@ export function dropPlaceholders<T extends object>(row: T): Partial<T> {
   ) as Partial<T>;
 }
 
-const SAMPLE_SERVICES = new Set([
-  "Swedish Massage",
-  "Deep Tissue Massage",
-  "Hot Stone Therapy",
-  "Aromatherapy Massage",
-  "Signature Facial",
-  "Body Scrub & Wrap",
-]);
-
-/** What customers may choose from: real services, or the flyers' if only samples exist. */
-export function customerServices(rows: Service[]): Service[] {
-  const real = rows.filter((s) => !SAMPLE_SERVICES.has(s.name));
-  return real.length > 0 || rows.length === 0 ? real : OWNER_SERVICES;
+/**
+ * What customers may choose from: every treatment switched on under Services, with prices as
+ * numbers. Nothing is hidden by name, so ticking Active is all it takes to offer a treatment.
+ */
+export function customerServices(rows: (Omit<Service, "price"> & { price: number | string })[]): Service[] {
+  return rows.map((s) => ({ ...s, price: Number(s.price) }));
 }
 
 /** Services not yet in the database can be shown but not booked. */

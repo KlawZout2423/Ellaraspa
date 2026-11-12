@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Reveal, Swap } from "@/components/motion";
 import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
+import { bookingSearchFilters } from "@/lib/customers";
 import { getSettings } from "@/lib/data";
 import { bedLabel, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -57,12 +58,7 @@ async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings
   } else {
     query = query.neq("status", "cancelled").gte("start_at", nowIso).order("start_at");
   }
-  if (q) {
-    const digits = q.replace(/\D/g, "");
-    const filters = [`customer_name.ilike.*${q}*`, `reference.ilike.*${q}*`];
-    if (digits.length >= 4) filters.push(`customer_phone.ilike.*${digits.slice(-7)}*`);
-    query = query.or(filters.join(","));
-  }
+  if (q) query = query.or(bookingSearchFilters(q).join(","));
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);

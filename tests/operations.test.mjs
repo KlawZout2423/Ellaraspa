@@ -226,3 +226,39 @@ test("Launch pages - privacy, customers and search-engine files exist", () => {
     assert.ok(fs.existsSync(path.resolve(process.cwd(), file)), `Missing ${file}`);
   }
 });
+
+test("Booking search - a phone number is found however it was typed", async () => {
+  const { bookingSearchFilters } = await import("../src/lib/customers.ts");
+  for (const typed of ["0248502367", "024 850 2367", "+233 24 850 2367", "233248502367"]) {
+    assert.ok(bookingSearchFilters(typed).includes("phone_digits.like.*248502367*"), typed);
+  }
+  assert.ok(bookingSearchFilters("850 2367").includes("phone_digits.like.*8502367*"));
+});
+
+test("Booking search - names and references don't search phone numbers", async () => {
+  const { bookingSearchFilters } = await import("../src/lib/customers.ts");
+  assert.deepStrictEqual(bookingSearchFilters("Ama"), ["customer_name.ilike.*Ama*", "reference.ilike.*Ama*"]);
+  assert.ok(!bookingSearchFilters("EL-7KQ").some((f) => f.startsWith("phone_digits")));
+});
+
+test("Messages - the confirmation and reminder link to the guest's booking", async () => {
+  const { bookingLink } = await import("../src/lib/messages.ts");
+  const link = bookingLink("https://elara.test", "EL-AAAA2222");
+  assert.strictEqual(link, "https://elara.test/book/EL-AAAA2222");
+  for (const message of [confirmationMessage({ ...DETAILS, link }), reminderMessage({ ...DETAILS, link })]) {
+    assert.ok(message.includes(link), message);
+  }
+});
+
+test("Messages - without a link there's no empty link line", () => {
+  assert.doesNotMatch(confirmationMessage({ ...DETAILS, link: "" }), /https?:|booking:\s*$/m);
+});
+
+test("Messages - after a visit the guest is asked for feedback, with the link", async () => {
+  const { feedbackMessage } = await import("../src/lib/messages.ts");
+  const message = feedbackMessage({ ...DETAILS, link: "https://elara.test/book/EL-AAAA2222" });
+  assert.match(message, /\bAma\b/);
+  assert.match(message, /feedback|how .* went/i);
+  assert.ok(message.includes("Nail Care"));
+  assert.ok(message.includes("https://elara.test/book/EL-AAAA2222"));
+});

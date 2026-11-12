@@ -29,6 +29,7 @@ export function BookingFlow(props: Props) {
   const { openSlots, loading: loadingSlots, error: slotError, slots, startAt, setStartAt, reload } = useAvailability(
     date,
     props.initialStart,
+    true,
   );
   const [submitting, startSubmitting] = useTransition();
   const [error, setError] = useState("");

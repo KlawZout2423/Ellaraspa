@@ -30,3 +30,14 @@ test("slotsForDate hides times that belong to another day", async () => {
   assert.equal(slotsForDate(loaded, "2026-11-03"), null);
   assert.deepEqual(slotsForDate(loaded, "2026-11-02"), loaded.slots);
 });
+
+test("walk-ins: staff can book an hour until it ends, guests only before it starts", async () => {
+  const { stillBookable } = await import("../src/lib/booking-days.ts");
+  const hour = "2026-11-11T14:00:00.000Z";
+  const at = (hh, mm) => Date.parse(`2026-11-11T${hh}:${mm}:00Z`);
+  assert.equal(stillBookable(hour, at("13", "59"), false), true, "guest, before it starts");
+  assert.equal(stillBookable(hour, at("14", "10"), false), false, "guest, once it has started");
+  assert.equal(stillBookable(hour, at("14", "10"), true), true, "staff, 2:10 pm walk-in");
+  assert.equal(stillBookable(hour, at("14", "59"), true), true, "staff, last minute");
+  assert.equal(stillBookable(hour, at("15", "00"), true), false, "staff, once it has ended");
+});

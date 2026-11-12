@@ -30,7 +30,7 @@ export default function StaffPage() {
 async function StaffList() {
   const me = await requireOwner();
   const supabase = await createClient();
-  const [{ data, error }, { data: therapistData, error: therapistError }, settings] = await Promise.all([
+  const [{ data, error }, { data: therapistData, error: therapistError }, { data: upcomingData }, settings] = await Promise.all([
     supabase.from("profiles").select("*").order("active", { ascending: false }).order("full_name"),
     supabase
       .from("therapists")
@@ -38,6 +38,13 @@ async function StaffList() {
       .order("active", { ascending: false })
       .order("sort_order")
       .order("full_name"),
+    // Sessions a therapist would be taken off if switched off now (same rule as the database).
+    supabase
+      .from("bookings")
+      .select("therapist_id")
+      .eq("status", "confirmed")
+      .gt("end_at", new Date().toISOString())
+      .not("therapist_id", "is", null),
     getSettings(),
   ]);
   if (error) throw new Error(error.message);
@@ -45,6 +52,10 @@ async function StaffList() {
   const staff = (data ?? []) as Profile[];
   const therapists = (therapistData ?? []) as Therapist[];
   const staffName = new Map(staff.map((p) => [p.id, p.full_name]));
+  const upcoming = new Map<string, number>();
+  for (const { therapist_id } of upcomingData ?? []) {
+    upcoming.set(therapist_id, (upcoming.get(therapist_id) ?? 0) + 1);
+  }
 
   return (
     <>
@@ -87,7 +98,7 @@ async function StaffList() {
                     </p>
                     <p className="text-sm text-stone-500">{addedBy ? `Added by ${addedBy} · ${added}` : `Added ${added}`}</p>
                   </div>
-                  <TherapistRowControls key={t.full_name} therapist={t} />
+                  <TherapistRowControls key={t.full_name} therapist={t} upcoming={upcoming.get(t.id) ?? 0} />
                 </div>
               );
             })}

@@ -5,16 +5,16 @@ import { MessageCircle } from "lucide-react";
 import type { ActionResult } from "@/lib/types";
 import { markBooking, resolveRequest, setBookingStatus } from "./actions";
 
-/** Opens WhatsApp with the message ready to send, and notes that staff have followed up. */
+/** Opens WhatsApp with the message ready to send, and notes that staff have followed up (when given a field). */
 export function WhatsAppButton({
   bookingId,
   href,
   field,
   children,
 }: {
-  bookingId: string;
+  bookingId?: string;
   href: string;
-  field: "acknowledged_at" | "reminded_at";
+  field?: "acknowledged_at" | "reminded_at";
   children: React.ReactNode;
 }) {
   const [, start] = useTransition();
@@ -23,11 +23,12 @@ export function WhatsAppButton({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() =>
+      onClick={() => {
+        if (!bookingId || !field) return;
         start(async () => {
           await markBooking(bookingId, field);
-        })
-      }
+        });
+      }}
       className="btn btn-sm bg-[#1f8f4e] text-white hover:bg-[#17703d]"
     >
       <MessageCircle className="h-4 w-4" aria-hidden="true" />

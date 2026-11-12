@@ -66,3 +66,15 @@ export function searchCustomers(customers: Customer[], query: string): Customer[
   const digits = phoneKey(query);
   return customers.filter((c) => c.name.toLowerCase().includes(name) || (digits && c.key.includes(digits)));
 }
+
+/**
+ * PostgREST filters for the Bookings search. Phone numbers are matched on their digits
+ * (bookings.phone_digits), without the leading 0 or 233, so any way of typing one works.
+ */
+export function bookingSearchFilters(query: string): string[] {
+  const q = query.trim();
+  const filters = [`customer_name.ilike.*${q}*`, `reference.ilike.*${q}*`];
+  const digits = phoneKey(q).replace(/^0/, "");
+  if (digits.length >= 4) filters.push(`phone_digits.like.*${digits}*`);
+  return filters;
+}

@@ -16,6 +16,11 @@ export function formatPrice(amount: number, currency: string): string {
   return amount > 0 ? formatMoney(amount, currency) : ASK_FOR_PRICE;
 }
 
+/** A therapist's name, marked when they've been switched off. */
+export function therapistLabel(t: { full_name: string; active: boolean }): string {
+  return t.active ? t.full_name : `${t.full_name} (switched off)`;
+}
+
 /** Where a booking takes place, for staff. */
 export function bedLabel(room: number, capacity: number): string {
   return capacity === 1 ? "Private room" : `Bed ${room}`;
@@ -64,7 +69,7 @@ const ERRORS: Record<string, string> = {
   THERAPIST_LOCKED: "Only the owner can change the therapist on a finished session.",
   THERAPIST_NAME_INVALID: "Enter the therapist's name (2 to 100 characters).",
   THERAPIST_SWITCHED_OFF:
-    "A therapist with that name has been switched off. Ask the owner to switch them back on.",
+    "A therapist with that name has been switched off. The owner can switch them back on under Staff.",
   CHECKIN_NOT_ALLOWED: "Only confirmed bookings can be checked in.",
   SESSION_LOCKED: "Only the owner can reopen a finished session.",
   therapists_name_uniq: "There's already a therapist with that name.",
@@ -80,7 +85,7 @@ export function staffAccountError(error: { status?: number; code?: string; messa
   const message = error.message ?? "";
   if (error.status === 401 || error.status === 403) return STAFF_KEY_ERROR;
   if (error.code === "email_exists" || /already/i.test(message)) {
-    return "An account with this email already exists.";
+    return "An account with this email already exists. If they're on the staff list as Deactivated, choose Reactivate instead.";
   }
   if (error.code === "weak_password" && message) return message;
   if (message.includes("fetch failed")) {

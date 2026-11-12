@@ -59,24 +59,15 @@ test("Settings - anything the owner typed is kept", () => {
   assert.deepStrictEqual(dropPlaceholders(owner), owner);
 });
 
-test("Services - sample treatments are replaced by the owner's five", () => {
-  const samples = ["Swedish Massage", "Deep Tissue Massage", "Hot Stone Therapy"].map((name, i) => ({
-    id: `id-${i}`,
-    name,
-    description: "",
-    price: 350,
-    active: true,
-    sort_order: i,
-  }));
-  assert.deepStrictEqual(customerServices(samples), OWNER_SERVICES);
-});
-
-test("Services - the owner's own treatments win over the samples", () => {
+test("Services - every treatment the owner switches on is shown, whatever its name", () => {
   const rows = [
-    { id: "a", name: "Swedish Massage", description: "", price: 350, active: true, sort_order: 1 },
-    { id: "b", name: "Massage Therapy", description: "Release Tension", price: 300, active: true, sort_order: 2 },
+    { id: "a", name: "Hot Stone Therapy", description: "", price: "480.00", active: true, sort_order: 1 },
+    { id: "b", name: "Massage Therapy", description: "Release Tension", price: "0", active: true, sort_order: 2 },
   ];
-  assert.deepStrictEqual(customerServices(rows), [rows[1]]);
+  assert.deepStrictEqual(
+    customerServices(rows).map((s) => [s.name, s.price]),
+    [["Hot Stone Therapy", 480], ["Massage Therapy", 0]],
+  );
 });
 
 test("Services - an empty menu stays empty", () => {

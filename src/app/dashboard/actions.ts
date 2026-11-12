@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getStaff, type Staff } from "@/lib/auth";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
 import { expectField, packageSchema } from "@/lib/package-rules";
+import { staffChangeSchema, type StaffChange } from "@/lib/staff-rules";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { ActionResult, BookingStatus } from "@/lib/types";
 
@@ -427,16 +428,16 @@ export async function addStaff(
   return { ok: true, message: `${v.full_name} can now sign in with ${email}.` };
 }
 
-export async function updateStaff(
-  id: string,
-  changes: { role?: "owner" | "receptionist"; active?: boolean },
-): Promise<ActionResult> {
+export async function updateStaff(id: string, changes: StaffChange): Promise<ActionResult> {
   const auth = await staffOrError(true);
   if ("error" in auth) return { ok: false, error: auth.error };
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Staff member not found." };
   if (id === auth.staff.id) return { ok: false, error: "You can't change your own access." };
+  const parsed = staffChangeSchema.safeParse(changes);
+  if (!parsed.success) return { ok: false, error: "Choose a role, or deactivate or reactivate them." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("profiles").update(changes).eq("id", id);
+  const { error } = await supabase.from("profiles").update(parsed.data).eq("id", id);
   if (error) return { ok: false, error: friendlyError(error) };
   refresh();
   return { ok: true };

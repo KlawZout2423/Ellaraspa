@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { needsConfirmation, needsReminder } from "@/lib/attention";
 import { whatsappHref } from "@/lib/contact";
-import { confirmationMessage, reminderMessage } from "@/lib/messages";
+import { bookingLink, confirmationMessage, reminderMessage } from "@/lib/messages";
+import { siteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, dayRange, formatDate, formatTime, nowMs, todayIn } from "@/lib/time";
 import type { Booking, BookingRequest, Settings } from "@/lib/types";
@@ -47,6 +48,7 @@ export async function NeedsAttention({ settings }: { settings: Settings }) {
     when: `${formatDate(b.start_at, tz)} at ${formatTime(b.start_at, tz)}`,
     reference: b.reference,
     address: settings.address,
+    link: bookingLink(siteUrl(), b.reference),
   });
 
   return (

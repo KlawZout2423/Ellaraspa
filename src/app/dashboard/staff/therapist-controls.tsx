@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { switchOffPrompt } from "@/lib/staff-rules";
 import type { ActionResult, Therapist } from "@/lib/types";
 import { addTherapist, updateTherapist } from "../actions";
 
@@ -29,7 +30,7 @@ export function AddTherapistForm() {
   );
 }
 
-export function TherapistRowControls({ therapist }: { therapist: Therapist }) {
+export function TherapistRowControls({ therapist, upcoming }: { therapist: Therapist; upcoming: number }) {
   const [pending, start] = useTransition();
   const [name, setName] = useState(therapist.full_name);
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -60,10 +61,7 @@ export function TherapistRowControls({ therapist }: { therapist: Therapist }) {
           className="btn btn-sm border border-red-200 text-red-700 hover:bg-red-50"
           disabled={pending}
           onClick={() =>
-            apply(
-              { active: false },
-              `Switch off ${therapist.full_name}? They'll disappear from the picker. Past sessions keep their name.`,
-            )
+            apply({ active: false }, switchOffPrompt(therapist.full_name, upcoming))
           }
         >
           Switch off

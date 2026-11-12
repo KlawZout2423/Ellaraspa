@@ -4,7 +4,8 @@ import { Reveal, Swap } from "@/components/motion";
 import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
-import { bedLabel, formatMoney } from "@/lib/format";
+import { stillBookable } from "@/lib/booking-days";
+import { bedLabel, formatMoney, therapistLabel } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, dayRange, formatDate, formatHour, isDateString, localHourOf, nowMs, todayIn, zonedToUtc } from "@/lib/time";
 import type { Booking } from "@/lib/types";
@@ -74,8 +75,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
   const occupancyPercent = totalSlots > 0 ? Math.round((bookedCount / totalSlots) * 100) : 0;
   const totalRevenue = active.reduce((sum, b) => sum + Number(b.price || 0), 0);
   const remainingSlots = hours.reduce((sum, hour) => {
-    const slotStart = zonedToUtc(date, hour, tz).getTime();
-    if (slotStart <= now) return sum;
+    if (!stillBookable(zonedToUtc(date, hour, tz).toISOString(), now, true)) return sum;
     const inSlot = active.filter((b) => localHourOf(b.start_at, tz) === hour).length;
     return sum + Math.max(settings.capacity - inSlot, 0);
   }, 0);
@@ -191,6 +191,8 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
             const free = Math.max(settings.capacity - inSlot.length, 0);
             const past = slotStart.getTime() <= now;
             const isNow = now >= slotStart.getTime() && now < slotStart.getTime() + 3_600_000;
+            // Walk-ins can still be booked into the hour under way.
+            const bookable = stillBookable(slotStart.toISOString(), now, true);
 
             return (
               <div
@@ -228,7 +230,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                           <span className="h-1.5 w-1.5 rounded-full bg-forest-600" />
                           {bedLabel(b.room, settings.capacity)}
                           {b.therapist ? (
-                            <span>· {b.therapist.full_name}</span>
+                            <span>· {therapistLabel(b.therapist)}</span>
                           ) : (
                             <span className="font-normal text-stone-400">· No therapist</span>
                           )}
@@ -238,7 +240,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                     </Link>
                   ))}
                   {free > 0 &&
-                    (past ? (
+                    (!bookable ? (
                       inSlot.length === 0 && <span className="pt-2 text-xs text-stone-400">—</span>
                     ) : (
                       <Link
@@ -251,7 +253,7 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                         <span>Book walk-in ({free} free)</span>
                       </Link>
                     ))}
-                  {free === 0 && !past && (
+                  {free === 0 && bookable && (
                     <span className="flex items-center rounded-lg bg-gold-100/60 px-2.5 py-1 text-xs font-semibold text-gold-800">
                       Fully Booked
                     </span>
