@@ -36,19 +36,19 @@ Real photographs only. New ones come from Pexels (free for commercial use, no cr
 
 | Treatment or package | Photo | Source |
 | --- | --- | --- |
-| Swedish Massage | Therapist's oiled hands on a client's back | [Pexels 19641809](https://www.pexels.com/photo/woman-getting-a-massage-19641809/) (new) |
-| Swedish Massage + sauna Bath | Wooden sauna with towels and buckets | [Pexels 8092430](https://www.pexels.com/photo/interior-of-sauna-8092430/) (new) |
-| Deep Tissue Massage | Firm hands working a shoulder, close up | [Pexels 275768](https://www.pexels.com/photo/person-massaging-man-s-shoulder-275768/) (new) |
+| Swedish Massage | Oiled hands on a client's back by candlelight | `swedish-massage.jpg`, sent by Eugene 2026-11-23 (736 px wide) |
+| Swedish Massage + sauna Bath | Empty wooden sauna with rolled towels | `sauna.jpg`, sent by Eugene 2026-11-23 |
+| Deep Tissue Massage | Therapist's hands on an African woman's shoulder, eyes closed | `deep-tissue.jpg`, sent by Eugene 2026-11-23 (750 px square; matched by name in code, not yet pushed; source and licence unconfirmed) |
 | Facial Treatments | `facial-glow.jpg` | already on the site |
-| Chair Massage | Neck and shoulder massage | [Pexels 3764568](https://www.pexels.com/photo/selective-focus-photo-of-woman-getting-a-massage-3764568/) (new; no seated-chair photo exists on Pexels, swap if the owner has one) |
+| Chair Massage | Client on a massage chair, seen from above | `chair-massage.jpg`, sent by Eugene 2026-11-23 (only 400 px wide; swap for a larger one) |
 | Hot Stone Therapy | `salt-stones.jpg` (stones laid along a back) | the owner's |
-| Aromatherapy Massage | Lavender and massage oils | [Pexels 3865676](https://www.pexels.com/photo/lavender-and-massage-oils-3865676/) (new) |
-| Nail Care | `nail-care.jpg` | already on the site |
+| Aromatherapy Massage | Oil poured on an African woman's back, candles and oil jars | `aromatherapy.jpg`, sent by Eugene 2026-11-23 (600 px wide) |
+| Nail Care | Dark-skinned hands, polish being applied | `manicure.jpg`, sent by Eugene 2026-11-23 (`nail-care.jpg` stays on the pick list) |
 | Indian Head massage | Hands massaging a woman's head | [Pexels 6629549](https://www.pexels.com/photo/hands-of-a-person-massaging-a-woman-s-head-6629549/) (new) |
 | Royal Thai Massage | Therapist giving an assisted Thai stretch | [Pexels 6186750](https://www.pexels.com/photo/woman-in-red-shirt-making-thai-massage-6186750/) (new) |
-| Sauna Bath | Woman relaxing in a wooden sauna | [Pexels 3967280](https://www.pexels.com/photo/woman-in-sauna-3967280/) (new) |
-| Elara One Day Couple Hideout | Couple in robes with breakfast in bed | [Pexels 6429530](https://www.pexels.com/photo/man-and-woman-in-white-robe-sitting-on-bed-6429530/) (new) |
-| Elara 2 Days Full package | Breakfast tray on a made-up bed | [Pexels 14690432](https://www.pexels.com/photo/delicious-breakfast-on-bed-14690432/) (new) |
+| Sauna Bath | Woman relaxing in an infrared sauna | `sauna-relax.jpg`, sent by Eugene 2026-11-23 (shrunk to 1600 px) |
+| Elara One Day Couple Hideout | African couple in robes with coffee and fruit in bed | `couple-breakfast.jpg`, sent by Eugene 2026-11-23 (on the pick list; choose it in the dashboard) |
+| Elara 2 Days Full package | African woman in a robe with a breakfast tray in bed | `breakfast-in-bed.jpg`, sent by Eugene 2026-11-23 (on the pick list; choose it in the dashboard) |
 
 `back-massage.jpg` and `therapist.jpg` (the owner's, and they look AI-made) stay on the pick list and on the home and About pages, but no treatment uses them by default.
 

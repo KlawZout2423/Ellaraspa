@@ -66,6 +66,6 @@ test("prices use the spa's price format", () => {
 
 test("treatments use their photo by name, packages their chosen photo", () => {
   const [t, p] = menuItems([service({ name: "Nail Care" })], [pkg()], "GHS");
-  assert.equal(t.image, "/images/nail-care.jpg");
+  assert.equal(t.image, "/images/manicure.jpg");
   assert.equal(p.image, "/images/candles-towels.jpg");
 });

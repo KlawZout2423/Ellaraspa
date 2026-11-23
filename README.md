@@ -58,6 +58,8 @@ Link previews and the sitemap use the Vercel address automatically. If the site 
 | `candles-towels.jpg` | [Pexels 1926811](https://www.pexels.com/photo/lighted-candles-on-white-candle-holder-1926811/) |
 | `client-smile.jpg` | [Pexels 11896237](https://www.pexels.com/photo/photo-of-a-topless-woman-lying-while-her-eyes-are-closed-11896237/) |
 
+These were found online (mostly Pinterest) in November 2026. Their source and licence aren't confirmed, so swap them for free-licence photos when possible: `deep-tissue.jpg`, `swedish-massage.jpg`, `sauna.jpg`, `sauna-relax.jpg`, `chair-massage.jpg`, `aromatherapy.jpg`, `manicure.jpg`, `couple-breakfast.jpg`, `breakfast-in-bed.jpg`.
+
 Everything else there is the owner's. Give a replacement photo a new file name, because the image cache keeps serving the old picture under the same name.
 
 ## Project layout

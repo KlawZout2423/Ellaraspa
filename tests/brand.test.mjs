@@ -94,8 +94,34 @@ test("Service images - each flyer service gets a matching photo", () => {
   assert.strictEqual(serviceImage("Massage Therapy"), "/images/back-massage.jpg");
   assert.strictEqual(serviceImage("Facial Treatments"), "/images/facial-glow.jpg");
   assert.strictEqual(serviceImage("Body Treatments"), "/images/salt-stones.jpg");
-  assert.strictEqual(serviceImage("Nail Care"), "/images/nail-care.jpg");
+  assert.strictEqual(serviceImage("Nail Care"), "/images/manicure.jpg");
   assert.strictEqual(serviceImage("Wellness & Relaxation"), "/images/candles-towels.jpg");
+});
+
+test("Service images - Deep Tissue gets its own photo, other massages keep theirs", () => {
+  assert.strictEqual(serviceImage("Deep Tissue Massage"), "/images/deep-tissue.jpg");
+  assert.strictEqual(serviceImage("deep tissue"), "/images/deep-tissue.jpg");
+  assert.strictEqual(serviceImage("Indian Head massage"), "/images/back-massage.jpg");
+});
+
+test("Service images - the owner's treatments each get the photo chosen for them", () => {
+  assert.strictEqual(serviceImage("Swedish Massage"), "/images/swedish-massage.jpg");
+  assert.strictEqual(serviceImage("Swedish Massage + sauna Bath"), "/images/sauna.jpg");
+  assert.strictEqual(serviceImage("Sauna Bath"), "/images/sauna-relax.jpg");
+  assert.strictEqual(serviceImage("Nail Care"), "/images/manicure.jpg");
+  assert.strictEqual(serviceImage("Chair Massage"), "/images/chair-massage.jpg");
+  assert.strictEqual(serviceImage("Aromatherapy Massage"), "/images/aromatherapy.jpg");
+  assert.strictEqual(serviceImage("Hot Stone Therapy"), "/images/salt-stones.jpg");
+});
+
+test("Package photos - both package photos are on the owner's pick list", async () => {
+  const { PACKAGE_PHOTOS, packagePhoto } = await import("../src/lib/packages.ts");
+  assert.ok(PACKAGE_PHOTOS.some((photo) => photo.src === "/images/couple-breakfast.jpg"));
+  assert.ok(PACKAGE_PHOTOS.some((photo) => photo.src === "/images/breakfast-in-bed.jpg"));
+  assert.strictEqual(packagePhoto("/images/couple-breakfast.jpg"), "/images/couple-breakfast.jpg");
+  for (const photo of PACKAGE_PHOTOS) {
+    assert.ok(fs.existsSync(path.resolve(process.cwd(), "public", `.${photo.src}`)), `Missing ${photo.src}`);
+  }
 });
 
 test("WhatsApp links - a local Ghana number gets its country code", () => {
