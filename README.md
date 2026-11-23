@@ -25,7 +25,7 @@ dashboard for reception and the owner.
 ## Setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Create the database:** open *SQL Editor* and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, `0002_feedback_contact.sql`, `0003_ghana_single_room.sql`, `0004_arrival_checkin_status.sql`, `0005_owner_details.sql`, `0006_ho_mirage_address.sql`, `0007_launch_features.sql`, `0008_booking_terms.sql`, `0009_packages_location.sql`, `0010_therapists.sql`, `0011_treatment_expect.sql`, then `0012_walkins_search_switch_off.sql`).
+2. **Create the database:** open *SQL Editor* and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, `0002_feedback_contact.sql`, `0003_ghana_single_room.sql`, `0004_arrival_checkin_status.sql`, `0005_owner_details.sql`, `0006_ho_mirage_address.sql`, `0007_launch_features.sql`, `0008_booking_terms.sql`, `0009_packages_location.sql`, `0010_therapists.sql`, `0011_treatment_expect.sql`, `0012_walkins_search_switch_off.sql`, then `0013_phone_limit_digits.sql`).
 3. **Turn off public sign-ups:** *Authentication → Sign In / Providers → Email* → disable "Allow new users to sign up". Staff accounts are created by the owner from the dashboard.
 4. **Environment:** copy `.env.example` to `.env.local` and fill in the keys from *Project Settings → API*.
 5. **Install & create the owner account:**

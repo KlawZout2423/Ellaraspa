@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { getStaff, type Staff } from "@/lib/auth";
+import { SITE_TAGS } from "@/lib/data";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
 import { expectField, packageSchema } from "@/lib/package-rules";
 import { staffChangeSchema, type StaffChange } from "@/lib/staff-rules";
@@ -293,6 +294,7 @@ export async function saveService(
     : await supabase.from("services").insert(row);
   if (error) return { ok: false, error: friendlyError(error) };
 
+  updateTag(SITE_TAGS.services);
   refresh();
   revalidatePath("/", "layout");
   return { ok: true, message: id ? "Service updated." : "Service added." };
@@ -319,6 +321,7 @@ export async function savePackage(
     : await supabase.from("packages").insert(row);
   if (error) return { ok: false, error: friendlyError(error) };
 
+  updateTag(SITE_TAGS.packages);
   refresh();
   revalidatePath("/", "layout");
   return { ok: true, message: id ? "Package updated." : "Package added." };
@@ -371,6 +374,7 @@ export async function saveSettings(
     .eq("id", 1);
   if (error) return { ok: false, error: friendlyError(error) };
 
+  updateTag(SITE_TAGS.settings);
   refresh();
   revalidatePath("/", "layout");
   return { ok: true, message: "Settings saved." };

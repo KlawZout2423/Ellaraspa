@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { getStaffAvailability } from "@/lib/booking-actions";
 import { therapistLabel } from "@/lib/format";
+import { sessionActions } from "@/lib/session-actions";
 import { addDays, formatTime } from "@/lib/time";
 import type { ActionResult, Booking, BookingStatus, Slot, Therapist } from "@/lib/types";
 import {
@@ -65,6 +66,7 @@ export function StatusActions({
     return <p className="text-sm text-stone-500">This booking was cancelled and can no longer be changed.</p>;
   }
 
+  const actions = sessionActions(status, { started, isOwner });
   const live = status === "confirmed" || status === "arrived";
   const showPicker = live || isOwner;
   const pickedTherapist = picked !== "" && picked !== NEW_THERAPIST;
@@ -168,13 +170,23 @@ export function StatusActions({
           </button>
         )}
 
-        {status !== "no_show" && status !== "completed" && started && (
+        {actions.markNoShow && (
           <button
             className="btn-outline btn-sm text-red-600 hover:bg-red-50"
             disabled={pending}
             onClick={() => change("no_show")}
           >
             Mark no-show
+          </button>
+        )}
+
+        {actions.undoNoShow && (
+          <button
+            className="btn-outline btn-sm"
+            disabled={pending}
+            onClick={() => change("confirmed", "Undo the no-show? The booking goes back to confirmed, ready to check in.")}
+          >
+            Undo no-show
           </button>
         )}
 
@@ -201,6 +213,7 @@ export function StatusActions({
         )}
       </div>
       {live && hint && <p className="text-xs text-stone-500">{hint}</p>}
+      {actions.noShowNote && <p className="text-xs text-stone-500">{actions.noShowNote}</p>}
       <Feedback result={result} />
     </div>
   );

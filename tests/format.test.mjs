@@ -59,6 +59,14 @@ test("Error Code Mapper - Database friendlyError", () => {
   );
 });
 
+test("Error Code Mapper - undoing a no-show whose therapist now has another guest", () => {
+  const message = friendlyError({
+    message: 'duplicate key value violates unique constraint "bookings_therapist_hour_uniq"',
+  });
+  assert.match(message, /another guest/);
+  assert.match(message, /choose someone else/i);
+});
+
 test("Status Label and Styles Consistency", () => {
   const statuses = ["confirmed", "arrived", "completed", "cancelled", "no_show"];
   for (const status of statuses) {

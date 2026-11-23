@@ -73,6 +73,9 @@ const ERRORS: Record<string, string> = {
   CHECKIN_NOT_ALLOWED: "Only confirmed bookings can be checked in.",
   SESSION_LOCKED: "Only the owner can reopen a finished session.",
   therapists_name_uniq: "There's already a therapist with that name.",
+  // Undoing a no-show whose therapist has since taken another guest at that hour.
+  bookings_therapist_hour_uniq:
+    "That therapist now has another guest at this time. Choose someone else, then try again.",
 };
 
 const ERROR_CODES = Object.keys(ERRORS).sort((a, b) => b.length - a.length);

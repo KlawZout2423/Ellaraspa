@@ -4,7 +4,10 @@ export const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-/** How far the logo's ring has opened. `scrolled` is the distance into `travel`. */
+/**
+ * How far the logo's ring has opened. `scrolled` is the distance into `travel`. Computers only:
+ * phones open on the finished frame (see RingStage).
+ */
 export function ringFrame({
   scrolled,
   travel,
@@ -16,16 +19,13 @@ export function ringFrame({
   width: number;
   height: number;
 }) {
-  const phone = width < 768;
-  const start = Math.min(width, height) * (phone ? 0.37 : 0.27);
+  const start = Math.min(width, height) * 0.27;
   const end = Math.hypot(width / 2, height / 2) + 8;
   const progress = clamp01(scrolled / (travel * 0.82));
   const eased = ease(progress);
   return {
     radius: start + (end - start) * eased,
-    zoom: 1 + (phone ? 0.42 : 0.14) * (1 - eased),
-    // Phones show a portrait: it starts low so the face sits inside the ring.
-    shift: phone ? 24 * (1 - eased) : 0,
+    zoom: 1 + 0.14 * (1 - eased),
     rotate: -48 + 70 * eased,
     lineOpacity: clamp01(1 - eased * 1.5),
     hint: clamp01(1 - progress * 7),

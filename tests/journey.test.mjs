@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { clamp01, lineProgress, promiseFrame, ringFrame, scalePath } from "../src/lib/journey.ts";
 
 const desktop = { width: 1440, height: 818, travel: 1200 };
-const phone = { width: 390, height: 776, travel: 1200 };
+const tablet = { width: 820, height: 1180, travel: 1600 };
 
 test("clamp01 - keeps progress between 0 and 1", () => {
   assert.strictEqual(clamp01(-0.5), 0);
@@ -19,7 +19,7 @@ test("Ring - starts as a circle smaller than the screen", () => {
 });
 
 test("Ring - fully covers every corner of the screen by the end", () => {
-  for (const size of [desktop, phone]) {
+  for (const size of [desktop, tablet]) {
     const f = ringFrame({ ...size, scrolled: size.travel });
     const corner = Math.hypot(size.width / 2, size.height / 2);
     assert.ok(f.radius >= corner, `radius ${f.radius} leaves a corner uncovered (${corner})`);
@@ -38,16 +38,9 @@ test("Ring - only grows as you scroll", () => {
   }
 });
 
-test("Ring - on a phone the portrait starts shifted so the face sits in the circle", () => {
-  const start = ringFrame({ ...phone, scrolled: 0 });
-  assert.ok(start.shift > 0);
-  const end = ringFrame({ ...phone, scrolled: phone.travel });
-  assert.strictEqual(end.shift, 0);
-  assert.strictEqual(end.zoom, 1);
-});
-
-test("Ring - on a computer the wide photo is never shifted", () => {
-  assert.strictEqual(ringFrame({ ...desktop, scrolled: 0 }).shift, 0);
+test("Ring - the photo starts zoomed in and settles at its natural size", () => {
+  assert.ok(ringFrame({ ...desktop, scrolled: 0 }).zoom > 1);
+  assert.strictEqual(ringFrame({ ...desktop, scrolled: desktop.travel }).zoom, 1);
 });
 
 test("Promise - the lines drift apart around the centre of the screen", () => {

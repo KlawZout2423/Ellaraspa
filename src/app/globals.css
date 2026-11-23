@@ -156,7 +156,6 @@ body {
 .ring-pin {
   --r: 27vmin;
   --zoom: 1.14;
-  --shift: 0%;
   --turn: -48deg;
   --line: 1;
   --hint: 1;
@@ -201,7 +200,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: translateY(var(--shift)) scale(var(--zoom));
+  transform: scale(var(--zoom));
 }
 .ring-veil {
   position: absolute;
@@ -253,7 +252,6 @@ html:not([data-motion]) .ring-stage {
 html:not([data-motion]) .ring-pin {
   --r: 150vmax;
   --zoom: 1;
-  --shift: 0%;
   --line: 0;
   --hint: 0;
   --cta: 1;
@@ -592,20 +590,37 @@ html:not([data-motion]) .ring-cta {
   .home {
     margin-bottom: -4rem;
   }
+  /*
+   * Phones open on the finished ring: the spa photo, the words and the Book button, with no
+   * scrolling through an animation first. It stops short of the tab bar so the services peek in.
+   */
+  .ring-stage {
+    height: auto;
+  }
   .ring-pin {
-    --r: 37vmin;
-    --zoom: 1.42;
-    --shift: 24%;
+    --r: 150vmax;
+    --zoom: 1;
+    --line: 0;
+    --hint: 0;
+    --cta: 1;
+    position: relative;
+    top: 0;
+    height: calc(100svh - var(--head) - 9.5rem);
   }
   .ring-words {
     font-size: 15.2vw;
   }
-  /* Clear of the bottom tab bar. */
   .ring-cta {
-    bottom: 6rem;
+    bottom: 2.25rem;
+    pointer-events: auto;
   }
-  .ring-hint {
-    bottom: 5.5rem;
+  /* The services come straight after the photo, and the owner's promise follows them. */
+  .journey {
+    display: flex;
+    flex-direction: column;
+  }
+  .journey > #treatments {
+    order: -1;
   }
   .gold-line,
   .reader {
@@ -613,7 +628,7 @@ html:not([data-motion]) .ring-cta {
   }
   .arches {
     display: block;
-    padding-top: 4rem;
+    padding-top: 1.75rem;
   }
   .promise-words {
     font-size: 16vw;

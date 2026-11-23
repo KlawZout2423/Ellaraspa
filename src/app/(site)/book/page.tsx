@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { BookingWizard } from "@/components/booking/booking-wizard";
 import { Reveal } from "@/components/motion";
 import { getActivePackages, getActiveServices, getSettings } from "@/lib/data";
@@ -17,11 +18,13 @@ export default function BookPage({ searchParams }: PageProps<"/book">) {
 }
 
 async function Flow({ searchParams }: Pick<PageProps<"/book">, "searchParams">) {
+  // Today's date belongs to the visit, so this waits for one rather than rendering ahead of time.
   const [{ service }, services, packages, settings] = await Promise.all([
     searchParams,
     getActiveServices(),
     getActivePackages(),
     getSettings(),
+    connection(),
   ]);
   return (
     <BookingWizard

@@ -8,6 +8,7 @@ import { getSettings } from "@/lib/data";
 import { whatsappHref } from "@/lib/contact";
 import { bedLabel, formatMoney, therapistLabel } from "@/lib/format";
 import { bookingLink, confirmationMessage, feedbackMessage, reminderMessage } from "@/lib/messages";
+import { sessionActions } from "@/lib/session-actions";
 import { siteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatTime, localDateOf, nowMs, todayIn } from "@/lib/time";
@@ -201,7 +202,7 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
               </WhatsAppButton>
             </Panel>
           )}
-          {booking.status === "confirmed" && !started && (
+          {sessionActions(booking.status, { started, isOwner: staff.role === "owner" }).reschedule && (
             <Panel title="Reschedule">
               <RescheduleForm
                 id={booking.id}

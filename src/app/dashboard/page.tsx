@@ -5,6 +5,7 @@ import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { stillBookable } from "@/lib/booking-days";
+import { daySummary, openSlotsNote } from "@/lib/day-summary";
 import { bedLabel, formatMoney, therapistLabel } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, dayRange, formatDate, formatHour, isDateString, localHourOf, nowMs, todayIn, zonedToUtc } from "@/lib/time";
@@ -70,10 +71,10 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
   );
   const now = nowMs();
 
+  const summary = daySummary(bookings);
   const totalSlots = hours.length * settings.capacity;
-  const bookedCount = active.length;
-  const occupancyPercent = totalSlots > 0 ? Math.round((bookedCount / totalSlots) * 100) : 0;
-  const totalRevenue = active.reduce((sum, b) => sum + Number(b.price || 0), 0);
+  // A no-show still holds its bed, so it counts here but not as a visit or revenue.
+  const occupancyPercent = totalSlots > 0 ? Math.round((active.length / totalSlots) * 100) : 0;
   const remainingSlots = hours.reduce((sum, hour) => {
     if (!stillBookable(zonedToUtc(date, hour, tz).toISOString(), now, true)) return sum;
     const inSlot = active.filter((b) => localHourOf(b.start_at, tz) === hour).length;
@@ -136,9 +137,10 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
               <span className="text-[11px] font-semibold tracking-wider text-stone-600 uppercase">Booked Visits</span>
               <Calendar className="h-4 w-4 text-forest-700" />
             </div>
-            <p className="mt-2 font-display text-3xl text-forest-950">{bookedCount}</p>
+            <p className="mt-2 font-display text-3xl text-forest-950">{summary.visits}</p>
             <p className="mt-1 text-xs text-stone-500">
-              {remainingSlots} open slot{remainingSlots === 1 ? "" : "s"} today
+              {openSlotsNote(remainingSlots, date, today)}
+              {summary.noShows > 0 && ` · ${summary.noShows} no-show${summary.noShows === 1 ? "" : "s"}`}
             </p>
           </div>
 
@@ -162,10 +164,10 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
               <TrendingUp className="h-4 w-4 text-forest-700" />
             </div>
             <p className="mt-2 font-display text-3xl text-forest-950">
-              {formatMoney(totalRevenue, settings.currency)}
+              {formatMoney(summary.revenue, settings.currency)}
             </p>
             <p className="mt-1 text-xs text-stone-500">
-              {active.filter((b) => b.status === "completed").length} completed · {active.filter((b) => b.status === "arrived").length} in spa
+              {summary.completed} completed · {summary.inSpa} in spa
             </p>
           </div>
 
