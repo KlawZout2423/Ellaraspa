@@ -1,15 +1,22 @@
 "use server";
 
-import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getStaff } from "./auth";
 import { bookingSchema, publicBookingSchema, type BookingInput, type PublicBookingInput } from "./booking-rules";
 import { stillBookable } from "./booking-days";
 import { BRAND, isPlaceholderService } from "./brand";
-import { getSettings } from "./data";
-import { sendBookingConfirmation } from "./email";
 import { friendlyError } from "./format";
-import { createClient, createPublicClient } from "./supabase/server";
+import { fetchHubtelStatus, startHubtelCheckout } from "./payment-gateway";
+import {
+  isPayableAmount,
+  paymentClientReference,
+  paymentConfig,
+  paymentStateMessage,
+  STATUS_CHECK_AFTER_MINUTES,
+  type PayableBooking,
+  type PaymentStatus,
+} from "./payment";
+import { createAdminClient, createClient, createPublicClient } from "./supabase/server";
 import { TERMS_VERSION } from "./terms";
 import { isDateString } from "./time";
 import type { Slot } from "./types";
@@ -88,27 +95,7 @@ async function create(input: BookingInput | PublicBookingInput, asStaff: boolean
 
   const { reference, id } = data as { reference: string; id: string };
 
-  if (v.email) {
-    after(async () => {
-      const settings = await getSettings();
-      const { data: booking } = await createPublicClient().rpc("get_public_booking", {
-        p_reference: reference,
-      });
-      if (!booking) return;
-      await sendBookingConfirmation(
-        {
-          to: v.email,
-          customerName: v.name,
-          reference,
-          serviceName: booking.service_name,
-          price: Number(booking.price),
-          startAt: v.startAt,
-        },
-        settings,
-      );
-    });
-  }
-
+  // Confirmation email is sent after Hubtel verifies payment, not when the slot is held.
   revalidatePath("/dashboard", "layout");
   return { ok: true, reference, id };
 }
@@ -120,4 +107,180 @@ export async function createPublicBooking(input: PublicBookingInput): Promise<Bo
 export async function createStaffBooking(input: BookingInput): Promise<BookingResult> {
   if (!(await getStaff())) return { ok: false, error: "Please sign in again." };
   return create(input, true);
+}
+
+// ---------------------------------------------------------------------------
+// Hubtel payment
+// ---------------------------------------------------------------------------
+
+export type PaymentActionResult =
+  | {
+      ok: true;
+      status: PaymentStatus;
+      paymentRequired: boolean;
+      message: string;
+      checkoutUrl?: string;
+    }
+  | {
+      ok: false;
+      error: string;
+      status?: PaymentStatus;
+      paymentRequired?: boolean;
+    };
+
+type PaymentRow = {
+  reference: string;
+  service_name: string;
+  price: number | string;
+  customer_email: string | null;
+  payment_required: boolean;
+  payment_status: PaymentStatus;
+  payment_client_reference: string | null;
+  payment_amount: number | string | null;
+  payment_initiated_at: string | null;
+  payment_attempts: number;
+  status: string;
+  start_at: string;
+};
+
+type SupabaseAdmin = Awaited<ReturnType<typeof createAdminClient>>;
+
+async function readPaymentRow(reference: string, admin: SupabaseAdmin): Promise<PaymentRow | null> {
+  const { data } = await admin
+    .from("bookings")
+    .select(
+      "reference, service_name, price, customer_email, payment_required, payment_status, payment_client_reference, payment_amount, payment_initiated_at, payment_attempts, status, start_at",
+    )
+    .eq("reference", reference.trim().toUpperCase())
+    .maybeSingle();
+  return (data as PaymentRow | null) ?? null;
+}
+
+function paymentFailure(error: { message?: string } | string, row?: PaymentRow | null): PaymentActionResult {
+  const message = typeof error === "string" ? error : friendlyError(error);
+  return {
+    ok: false,
+    error: message,
+    ...(row ? { status: row.payment_status, paymentRequired: row.payment_required } : {}),
+  };
+}
+
+/** Starts (or retries) hosted checkout. The booking stays unpaid until Hubtel verifies money. */
+export async function startBookingPayment(reference: string): Promise<PaymentActionResult> {
+  try {
+    paymentConfig();
+  } catch {
+    return paymentFailure("HUBTEL_NOT_CONFIGURED");
+  }
+
+  const admin = createAdminClient();
+  const row = await readPaymentRow(reference, admin);
+  if (!row) return paymentFailure("PAYMENT_NOT_FOUND");
+  if (!row.payment_required || row.status === "cancelled") {
+    return paymentFailure("PAYMENT_NOT_AVAILABLE", row);
+  }
+  if (row.status !== "confirmed" || new Date(row.start_at).getTime() <= Date.now()) {
+    return paymentFailure("PAYMENT_WINDOW_CLOSED", row);
+  }
+  if (!["none", "failed", "expired"].includes(row.payment_status)) {
+    return paymentFailure("PAYMENT_ALREADY_STARTED", row);
+  }
+
+  const amount = Number(row.price);
+  if (!isPayableAmount(amount)) return paymentFailure("PAYMENT_PRICE_INVALID", row);
+
+  const clientReference = paymentClientReference(row.reference, Number(row.payment_attempts) + 1);
+  const { data, error } = await admin.rpc("begin_booking_payment", {
+    p_reference: row.reference,
+    p_client_reference: clientReference,
+    p_amount: amount,
+  });
+  if (error) return paymentFailure(error, row);
+  const begun = data as { client_reference: string; service_name?: string };
+
+  try {
+    const checkout = await startHubtelCheckout({
+      reference: row.reference,
+      serviceName: begun.service_name || row.service_name,
+      amount,
+      clientReference: begun.client_reference,
+    });
+    if (checkout.checkoutId) {
+      await admin.rpc("record_booking_checkout", {
+        p_client_reference: begun.client_reference,
+        p_checkout_id: checkout.checkoutId,
+      });
+    }
+    return {
+      ok: true,
+      status: "pending",
+      paymentRequired: true,
+      message: paymentStateMessage("pending", true),
+      checkoutUrl: checkout.checkoutUrl,
+    };
+  } catch (err) {
+    // A failed checkout must not leave a pending hold the guest cannot retry.
+    await admin.rpc("settle_booking_payment", {
+      p_client_reference: begun.client_reference,
+      p_result: "failed",
+    });
+    const code = err instanceof Error ? err.message : "";
+    return paymentFailure(code || "PAYMENT_START_FAILED", row);
+  }
+}
+
+/** Public read of a booking's payment state; Hubtel is queried for stale pending rows. */
+export async function getPaymentStatus(reference: string): Promise<PaymentActionResult> {
+  const admin = createAdminClient();
+  let row = await readPaymentRow(reference, admin);
+  if (!row) return paymentFailure("PAYMENT_NOT_FOUND");
+
+  if (!row.payment_required) {
+    return {
+      ok: true,
+      status: "none",
+      paymentRequired: false,
+      message: paymentStateMessage("none", false),
+    };
+  }
+
+  const old =
+    row.payment_status === "pending" &&
+    row.payment_client_reference &&
+    row.payment_initiated_at &&
+    Date.now() - new Date(row.payment_initiated_at).getTime() > STATUS_CHECK_AFTER_MINUTES * 60_000;
+
+  if (old && row.payment_client_reference) {
+    const before = row.payment_status;
+    try {
+      const checked = await fetchHubtelStatus(row.payment_client_reference);
+      if (checked.result !== "unknown") {
+        const amount = isPayableAmount(checked.fields.amount)
+          ? checked.fields.amount
+          : Number(row.payment_amount ?? row.price);
+        await admin.rpc("settle_booking_payment", {
+          p_client_reference: row.payment_client_reference,
+          p_result: checked.result,
+          p_transaction_id: checked.fields.transactionId || null,
+          p_order_id: checked.fields.orderId || null,
+          p_checkout_id: checked.fields.checkoutId || null,
+          p_amount: amount,
+        });
+      }
+    } catch (err) {
+      console.warn("Payment status check skipped:", err instanceof Error ? err.message : "unknown");
+    }
+    row = (await readPaymentRow(reference, admin)) ?? row;
+    if (row.payment_status !== before) {
+      revalidatePath(`/book/${row.reference}`);
+      revalidatePath("/dashboard", "layout");
+    }
+  }
+
+  return {
+    ok: true,
+    status: row.payment_status,
+    paymentRequired: row.payment_required,
+    message: paymentStateMessage(row.payment_status, row.payment_required),
+  };
 }

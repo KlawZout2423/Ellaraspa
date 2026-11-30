@@ -1,4 +1,25 @@
+import type { PaymentStatus } from "./payment";
 import type { BookingStatus } from "./types";
+
+export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
+  none: "Pay at spa",
+  pending: "Awaiting payment",
+  paid: "Paid",
+  failed: "Payment failed",
+  expired: "Expired",
+  refunded: "Refunded",
+  anomaly: "Needs review",
+};
+
+export const PAYMENT_STYLE: Record<PaymentStatus, string> = {
+  none: "bg-stone-100 text-stone-600 ring-stone-400/30",
+  pending: "bg-amber-100 text-amber-900 ring-amber-600/30 font-medium",
+  paid: "bg-forest-100 text-forest-800 ring-forest-700/20",
+  failed: "bg-red-50 text-red-700 ring-red-600/20",
+  expired: "bg-stone-100 text-stone-500 ring-stone-400/30",
+  refunded: "bg-gold-100 text-gold-800 ring-gold-600/30",
+  anomaly: "bg-red-100 text-red-800 ring-red-600/40 font-semibold",
+};
 
 export function formatMoney(amount: number, currency: string): string {
   const locale = currency === "GHS" ? "en-GH" : currency === "NGN" ? "en-NG" : "en-US";
@@ -63,6 +84,14 @@ const ERRORS: Record<string, string> = {
   REQUEST_EXISTS: "We already have a request for this booking. The spa will contact you soon.",
   REQUEST_NOT_OPEN: "This booking can no longer be changed online. Please call us.",
   REQUEST_INVALID: "Please choose whether to cancel or change your booking.",
+  HUBTEL_NOT_CONFIGURED: "Online payment isn't set up yet. Please call us to book.",
+  PAYMENT_NOT_AVAILABLE: "This booking doesn't need online payment.",
+  PAYMENT_WINDOW_CLOSED: "The payment time has passed. Please book again.",
+  PAYMENT_START_FAILED: "Couldn't start payment. Please try again.",
+  PAYMENT_NOT_FOUND: "Booking not found.",
+  PAYMENT_ALREADY_STARTED: "Payment is already in progress. Please check its status before paying again.",
+  PAYMENT_PRICE_INVALID: "Please call us to book this treatment.",
+  REFUND_FAILED: "Hubtel couldn't process the refund. Nothing was changed. Please try again.",
   THERAPIST_BUSY: "That therapist already has a guest at this time.",
   THERAPIST_REQUIRED: "Choose the therapist first.",
   THERAPIST_INACTIVE: "That therapist has been switched off.",

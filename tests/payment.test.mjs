@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  PAYMENT_STATUSES,
+  callbackFields,
+  callbackIsForBooking,
+  classifyCallback,
+  classifyStatus,
+  checkoutDescription,
+  checkoutIdFromResponse,
+  checkoutUrlFromResponse,
+  isPayableAmount,
+  paymentClientReference,
+  paymentConfig,
+  paymentEndpoints,
+  paymentStateMessage,
+} from "../src/lib/payment.ts";
+
+const booking = {
+  reference: "EL-7KQ2M9XA",
+  serviceName: "Swedish Massage",
+  price: 200,
+  customerName: "Ama Mensah",
+  customerEmail: "ama@example.com",
+  paymentRequired: true,
+  paymentStatus: "pending",
+  paymentAmount: 200,
+  paymentClientReference: "EL-7KQ2M9XA",
+  paymentInitiatedAt: "2026-11-29T09:00:00Z",
+  attempts: 1,
+};
+
+test("client references stay unique per attempt and within 32 characters", () => {
+  assert.equal(paymentClientReference("el-7kq2m9xa", 1), "EL7KQ2M9XA");
+  assert.equal(paymentClientReference("EL-7KQ2M9XA", 2), "EL7KQ2M9XA-2");
+  assert.equal(paymentClientReference("EL-7KQ2M9XA", 12), "EL7KQ2M9XA-12");
+  assert.notEqual(paymentClientReference("EL-7KQ2M9XA", 1), paymentClientReference("EL-7KQ2M9XA", 2));
+  assert.ok(paymentClientReference("EL-7KQ2M9XA".repeat(5), 2).length <= 32);
+});
+
+test("only positive two-decimal amounts can be charged", () => {
+  assert.equal(isPayableAmount(200), true);
+  assert.equal(isPayableAmount(0.5), true);
+  assert.equal(isPayableAmount(0), false);
+  assert.equal(isPayableAmount(-1), false);
+  assert.equal(isPayableAmount(Number.NaN), false);
+  assert.equal(isPayableAmount(1.005), false);
+  assert.equal(isPayableAmount("200"), false);
+});
+
+test("callback classification reads Hubtel's success and failure codes", () => {
+  assert.equal(classifyCallback({ ResponseCode: "0000", Message: "success" }), "paid");
+  assert.equal(classifyCallback({ ResponseCode: "0000", Status: "Success" }), "paid");
+  assert.equal(classifyCallback({ ResponseCode: "2001", Message: "failed" }), "failed");
+  assert.equal(classifyCallback({ Status: "Cancelled" }), "failed");
+  assert.equal(classifyCallback({ ResponseCode: "0001" }), "unknown");
+  assert.equal(classifyCallback({}), "unknown");
+});
+
+test("status lookup uses the Paid/Unpaid response", () => {
+  assert.equal(classifyStatus({ responseCode: "0000", data: { status: "Paid" } }), "paid");
+  assert.equal(classifyStatus({ responseCode: "0000", data: { status: "Unpaid" } }), "failed");
+  assert.equal(classifyStatus({ responseCode: "0000", data: { status: "Pending" } }), "unknown");
+});
+
+test("a callback must match the booking reference and the exact amount", () => {
+  const good = {
+    ResponseCode: "0000",
+    Data: { ClientReference: "EL-7KQ2M9XA", Amount: 200, TransactionId: "abc", OrderId: "ord" },
+  };
+  assert.equal(callbackIsForBooking(good, booking), true);
+  assert.equal(callbackIsForBooking({ ...good, Data: { ...good.Data, Amount: 199.99 } }, booking), false);
+  assert.equal(callbackIsForBooking({ ...good, Data: { ...good.Data, ClientReference: "EL-OTHER" } }, booking), false);
+  assert.equal(callbackIsForBooking({ ResponseCode: "0000", Data: {} }, booking), false);
+});
+
+test("callback fields come from the Data wrapper", () => {
+  const fields = callbackFields({
+    ResponseCode: "0000",
+    Data: { ClientReference: "EL-1", Amount: 45, TransactionId: "tx", OrderId: "ord", CheckoutId: "co" },
+  });
+  assert.equal(fields.clientReference, "EL-1");
+  assert.equal(fields.amount, 45);
+  assert.equal(fields.transactionId, "tx");
+  assert.equal(fields.orderId, "ord");
+  assert.equal(fields.checkoutId, "co");
+});
+
+test("hosted checkout URL is read from Hubtel's response wrapper", () => {
+  assert.equal(
+    checkoutUrlFromResponse({ responseCode: "0000", data: { checkoutUrl: "https://checkout.hubtel.com/pay/abc" } }),
+    "https://checkout.hubtel.com/pay/abc",
+  );
+  assert.equal(checkoutUrlFromResponse({ Data: { CheckoutUrl: "http://not-https.example" } }), "");
+  assert.equal(checkoutUrlFromResponse({}), "");
+  assert.equal(checkoutIdFromResponse({ data: { checkoutId: "co-1" } }), "co-1");
+});
+
+test("checkout descriptions are plain ASCII", () => {
+  assert.equal(checkoutDescription("Swedish Massage"), "Elara Spa - Swedish Massage");
+  assert.equal(checkoutDescription("Glow 🌸 Together"), "Elara Spa - Glow Together");
+  assert.ok(checkoutDescription("A".repeat(200)).length <= 90);
+});
+
+test("guest copy distinguishes pay-at-spa from every payment state", () => {
+  for (const status of PAYMENT_STATUSES) {
+    const message = paymentStateMessage(status, true);
+    assert.ok(message.length > 10, `missing copy for ${status}`);
+  }
+  assert.equal(
+    paymentStateMessage("none", false),
+    "Payment is taken at the spa after your treatment.",
+  );
+  assert.match(paymentStateMessage("anomaly", true), /don't pay again/i);
+});
+
+test("configuration reads the owner's variable names and builds Hubtel URLs", () => {
+  assert.throws(
+    () => paymentConfig({}),
+    /HUBTEL_NOT_CONFIGURED/,
+  );
+  const config = paymentConfig({
+    HUBTEL_API_ID: "id",
+    HUBTEL_API_KEY: "key",
+    HUBTEL_MERCHANT_ACCOUNT_NUMBER: "11684",
+    NEXT_PUBLIC_SITE_URL: "https://www.myelaraspa.com/",
+  });
+  const urls = paymentEndpoints(config);
+  assert.equal(urls.checkout, "https://payproxyapi.hubtel.com/items/initiate");
+  assert.equal(urls.status, "https://api-txnstatus.hubtel.com/transactions/11684/status");
+  assert.equal(urls.refund("ord"), "https://refund-api.hubtel.com/refund/11684/order/ord");
+  assert.equal(urls.callback, "https://www.myelaraspa.com/api/payments/hubtel/callback");
+  assert.equal(urls.returnUrl("EL-1"), "https://www.myelaraspa.com/book/EL-1?payment=returned");
+});

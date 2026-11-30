@@ -59,6 +59,16 @@ test("Error Code Mapper - Database friendlyError", () => {
   );
 });
 
+test("Error Code Mapper - payment errors are actionable", () => {
+  assert.match(friendlyError({ message: "HUBTEL_NOT_CONFIGURED" }), /call us to book/i);
+  assert.match(friendlyError({ message: "PAYMENT_NOT_AVAILABLE" }), /doesn't need online payment/i);
+  assert.match(friendlyError({ message: "PAYMENT_WINDOW_CLOSED" }), /book again/i);
+  assert.match(friendlyError({ message: "PAYMENT_START_FAILED" }), /try again/i);
+  assert.equal(friendlyError({ message: "PAYMENT_NOT_FOUND" }), "Booking not found.");
+  assert.match(friendlyError({ message: "PAYMENT_ALREADY_STARTED" }), /already in progress/i);
+  assert.match(friendlyError({ message: "PAYMENT_PRICE_INVALID" }), /call us/i);
+});
+
 test("Error Code Mapper - undoing a no-show whose therapist now has another guest", () => {
   const message = friendlyError({
     message: 'duplicate key value violates unique constraint "bookings_therapist_hour_uniq"',
