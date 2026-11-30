@@ -23,11 +23,24 @@ import type { Slot } from "./types";
 
 type SlotRow = { slot_start: string; remaining: number };
 
+/**
+ * Release slots held by abandoned checkouts before any availability or booking read.
+ * This is the main expiry path: there is deliberately no sub-minute cron on Vercel Hobby.
+ */
+export async function expireStalePayments(): Promise<void> {
+  try {
+    await createAdminClient().rpc("expire_unpaid_bookings");
+  } catch (err) {
+    console.warn("Payment expiry skipped:", err instanceof Error ? err.message : "unknown");
+  }
+}
+
 async function availability(
   date: string,
   forStaff: boolean,
 ): Promise<{ ok: true; slots: Slot[] } | { ok: false; error: string }> {
   if (!isDateString(date)) return { ok: false, error: "Please pick a valid date." };
+  await expireStalePayments();
   // Signed-in staff also get the hour under way, for walk-ins; the database decides who is staff.
   const supabase = forStaff ? await createClient() : createPublicClient();
   const { data, error } = await supabase.rpc("get_availability", { p_date: date });

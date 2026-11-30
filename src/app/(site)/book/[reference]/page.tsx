@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Reveal } from "@/components/motion";
 import { CalendarPlus, Check, MapPin, MessageCircle, Phone } from "lucide-react";
+import { expireStalePayments } from "@/lib/booking-actions";
 import { telHref, whatsappHref } from "@/lib/contact";
 import { getSettings } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
@@ -47,6 +48,8 @@ const HEADLINE: Record<BookingStatus, (first: string) => [string, string]> = {
 
 async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "params">) {
   const { reference } = await params;
+  // A returning guest sees a freed slot immediately if their abandoned checkout expired.
+  await expireStalePayments();
   const [{ data }, { data: openRequest }, { data: savedImage }, settings] = await Promise.all([
     createPublicClient().rpc("get_public_booking", { p_reference: reference }),
     createPublicClient().rpc("get_open_request", { p_reference: reference }),

@@ -128,3 +128,18 @@ test("Hubtel callback verifies with Hubtel before marking a booking paid", () =>
   assert.ok(callback.includes("revalidatePath("), "Cached pages must be refreshed");
   assert.ok(callback.includes("108.129.40.25"), "Documented callback IP is an extra layer");
 });
+
+test("Stale payments are swept on demand with a daily fallback only", () => {
+  const actions = fs.readFileSync(path.resolve(process.cwd(), "src/lib/booking-actions.ts"), "utf8");
+  const bookingPage = fs.readFileSync(path.resolve(process.cwd(), "src/app/(site)/book/[reference]/page.tsx"), "utf8");
+  const recheck = fs.readFileSync(path.resolve(process.cwd(), "src/app/api/payments/recheck/route.ts"), "utf8");
+  const vercel = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "vercel.json"), "utf8"));
+
+  assert.ok(actions.includes("expireStalePayments()"), "Availability must release abandoned slots");
+  assert.ok(bookingPage.includes("expireStalePayments()"), "Booking read must release abandoned slots");
+  assert.ok(recheck.includes("CRON_SECRET"), "Fallback sweep must be guarded");
+  assert.ok(recheck.includes("getPaymentStatus("), "Fallback sweep must recheck pending payments");
+  assert.ok(recheck.includes("STATUS_CHECK_AFTER_MINUTES"), "Fallback sweep uses the five-minute threshold");
+  assert.equal(vercel.crons.length, 1, "Only the daily fallback should be scheduled");
+  assert.match(vercel.crons[0].schedule, /^0 \d+ \* \* \*$/, "Cron must run once a day");
+});
