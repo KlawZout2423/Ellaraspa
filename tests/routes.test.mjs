@@ -107,3 +107,11 @@ test("Confirmation page follows the rebook policy and the dashboard shows the ag
   assert.ok(confirm.includes("Booked sessions can be rebooked but are not refundable."));
   assert.ok(detail.includes("Agreed to terms"));
 });
+
+test("Booking wizard sends guests to Hubtel hosted checkout", () => {
+  const wizard = fs.readFileSync(path.resolve(process.cwd(), "src/components/booking/booking-wizard.tsx"), "utf8");
+  assert.ok(wizard.includes("Confirm & pay"), "Final button must promise payment");
+  assert.ok(wizard.includes("startBookingPayment("), "Booking must start payment before redirecting");
+  assert.ok(wizard.includes("window.location.assign(checkoutUrl)"), "Guest must land on Hubtel's hosted checkout");
+  assert.ok(wizard.includes("Pay now"), "A failed checkout must offer a retry that keeps the reference");
+});

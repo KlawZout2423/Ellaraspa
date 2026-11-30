@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
-import { createPublicBooking } from "@/lib/booking-actions";
+import { createPublicBooking, startBookingPayment } from "@/lib/booking-actions";
 import { dayOptions, hasFreeTimes } from "@/lib/booking-days";
 import { canConfirm, confirmHint, startingStep, usableStep, type Step } from "@/lib/booking-steps";
 import { isPlaceholderService } from "@/lib/brand";
@@ -40,7 +39,6 @@ const UNAVAILABLE = friendlyError({ message: "SERVICE_UNAVAILABLE" });
 /** The public booking page: three screens, one at a time. */
 export function BookingWizard(props: Props) {
   const { services, timezone, currency, today, maxDaysAhead, phones } = props;
-  const router = useRouter();
   const first = startingStep(props.initialServiceId ?? "", services);
 
   const [step, setStep] = useState<Step>(first);
@@ -54,6 +52,7 @@ export function BookingWizard(props: Props) {
   const [agreed, setAgreed] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [paymentReference, setPaymentReference] = useState("");
   const [soon, setSoon] = useState("");
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [submitting, startSubmitting] = useTransition();
@@ -139,19 +138,34 @@ export function BookingWizard(props: Props) {
     setDayMode(d === today ? "today" : "other");
   }
 
+  async function pay(reference: string) {
+    const result = await startBookingPayment(reference);
+    if (result.ok && result.checkoutUrl) {
+      const checkoutUrl = result.checkoutUrl;
+      // Back from checkout must not reopen a filled-in form.
+      window.history.replaceState({ ...window.history.state, booking: firstStep.current }, "");
+      setStep(firstStep.current);
+      setForm({ name: "", phone: "", email: "", notes: "" });
+      setAgreed(false);
+      setStartAt("");
+      window.location.assign(checkoutUrl);
+      return;
+    }
+    // The slot is held and the reference is saved: retrying must not create a second booking.
+    setPaymentReference(reference);
+    setNotice(
+      `${result.ok ? friendlyError({ message: "PAYMENT_START_FAILED" }) : result.error} Your booking reference is ${reference}. You can try paying again below.`
+    );
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (paymentReference) return;
     setNotice("");
     startSubmitting(async () => {
       const res = await createPublicBooking({ serviceId, startAt, ...form, acceptedTerms: true });
       if (res.ok) {
-        // Back from the confirmation must not reopen a filled-in form.
-        window.history.replaceState({ ...window.history.state, booking: firstStep.current }, "");
-        setStep(firstStep.current);
-        setForm({ name: "", phone: "", email: "", notes: "" });
-        setAgreed(false);
-        setStartAt("");
-        router.push(`/book/${res.reference}`);
+        await pay(res.reference);
         return;
       }
       setNotice(res.error);
@@ -402,6 +416,23 @@ export function BookingWizard(props: Props) {
               Nearly <em className="text-gold-600">done</em>
             </Heading>
             {notice && <Notice>{notice}</Notice>}
+            {paymentReference && (
+              <div className="rounded-2xl border border-gold-300 bg-cream-50 p-4">
+                <p className="text-sm text-forest-900">
+                  Booking saved as <strong className="font-semibold">{paymentReference}</strong>. Paying again uses
+                  this same booking.
+                </p>
+                <button
+                  type="button"
+                  className="btn-primary mt-3 w-full"
+                  disabled={submitting}
+                  onClick={() => startSubmitting(() => pay(paymentReference))}
+                >
+                  {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  Pay now
+                </button>
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="label" htmlFor="name">
@@ -495,13 +526,17 @@ export function BookingWizard(props: Props) {
             </label>
 
             <div>
-              <button type="submit" className="btn-primary w-full" disabled={!canConfirm(details) || submitting}>
+              <button
+                type="submit"
+                className="btn-primary w-full"
+                disabled={!canConfirm(details) || submitting || !!paymentReference}
+              >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {submitting ? "Booking…" : "Confirm booking"}
+                {submitting ? "Booking…" : "Confirm & pay"}
               </button>
               {hint && <p className="mt-2 text-center text-xs text-stone-500">{hint}</p>}
               <p className="mt-3 text-center text-xs text-stone-500">
-                Payment is taken at the spa after your treatment.
+                You&apos;ll be taken to Hubtel to pay the full price securely.
               </p>
             </div>
             <div className="lg:hidden">
