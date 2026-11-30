@@ -248,5 +248,9 @@ test("Package form offers the gallery picker and phone upload", () => {
   assert.ok(form.includes("MAX_PHOTO_BYTES"), "The form checks the 5 MB limit");
   assert.ok(form.includes("PHOTO_TYPES"), "The form checks JPG, PNG and WebP");
   assert.ok(form.includes("isUploadedPhoto"), "Uploaded photos stay selectable after save");
+  assert.ok(
+    form.includes('from "@/lib/service-images"'),
+    "Uploaded-photo validation must be imported from its own module",
+  );
   assert.match(form, /<Image[\s\S]*?src=\{preview\}/, "The preview renders the selected photo");
 });

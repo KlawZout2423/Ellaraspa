@@ -4,7 +4,8 @@ import Image from "next/image";
 import { Upload } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { MAX_PHOTO_BYTES, PHOTO_TYPES } from "@/lib/photo-rules";
-import { PACKAGE_PHOTOS, isUploadedPhoto, packagePhoto } from "@/lib/packages";
+import { PACKAGE_PHOTOS, packagePhoto } from "@/lib/packages";
+import { isUploadedPhoto } from "@/lib/service-images";
 import type { Package } from "@/lib/types";
 import { savePackage } from "../actions";
 
