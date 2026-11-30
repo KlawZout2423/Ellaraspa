@@ -115,3 +115,16 @@ test("Booking wizard sends guests to Hubtel hosted checkout", () => {
   assert.ok(wizard.includes("window.location.assign(checkoutUrl)"), "Guest must land on Hubtel's hosted checkout");
   assert.ok(wizard.includes("Pay now"), "A failed checkout must offer a retry that keeps the reference");
 });
+
+test("Hubtel callback verifies with Hubtel before marking a booking paid", () => {
+  const callback = fs.readFileSync(
+    path.resolve(process.cwd(), "src/app/api/payments/hubtel/callback/route.ts"),
+    "utf8",
+  );
+  assert.ok(callback.includes("fetchHubtelStatus("), "Callback must ask Hubtel for the real status");
+  assert.ok(callback.includes("callbackIsForBooking("), "Callback must check reference and amount");
+  assert.ok(callback.includes("settle_booking_payment"), "Callback must settle through the guarded RPC");
+  assert.ok(callback.includes("sendBookingConfirmation("), "Paid bookings must email the guest");
+  assert.ok(callback.includes("revalidatePath("), "Cached pages must be refreshed");
+  assert.ok(callback.includes("108.129.40.25"), "Documented callback IP is an extra layer");
+});
