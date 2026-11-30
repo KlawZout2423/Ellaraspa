@@ -11,7 +11,7 @@ import {
 } from "../src/lib/brand.ts";
 import { whatsappHref } from "../src/lib/contact.ts";
 import { formatPrice } from "../src/lib/format.ts";
-import { SERVICE_PHOTOS, serviceImage, servicePhoto } from "../src/lib/service-images.ts";
+import { SERVICE_PHOTOS, isUploadedPhoto, serviceImage, servicePhoto } from "../src/lib/service-images.ts";
 
 test("Owner services - each offers words for the picker and asks for a price", () => {
   assert.strictEqual(OWNER_SERVICES.length, 5);
@@ -122,6 +122,11 @@ test("Service images - a chosen photo wins, blank keeps the suggestion", () => {
   assert.strictEqual(serviceImage("Swedish Massage", ""), "/images/swedish-massage.jpg");
   assert.strictEqual(serviceImage("Swedish Massage", null), "/images/swedish-massage.jpg");
   assert.strictEqual(servicePhoto("/images/not-a-photo.jpg"), "");
+  const uploaded = "https://abc123.supabase.co/storage/v1/object/public/service-photos/service-1-abc.jpg";
+  assert.strictEqual(isUploadedPhoto(uploaded), true);
+  assert.strictEqual(servicePhoto(uploaded), uploaded);
+  assert.strictEqual(isUploadedPhoto("https://example.com/photo.jpg"), false);
+  assert.strictEqual(servicePhoto("https://example.com/photo.jpg"), "");
 });
 
 test("Service photo list - every photo the owner can pick exists on disk", () => {

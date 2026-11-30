@@ -130,6 +130,17 @@ test("Service CRUD Validation - Prices in Cedis (GHS)", () => {
     }).image,
     ""
   );
+  const uploaded = "https://abc123.supabase.co/storage/v1/object/public/service-photos/swedish-1.jpg";
+  assert.strictEqual(
+    serviceSchema.parse({
+      id: "",
+      name: "Swedish Massage",
+      description: "Firm pressure",
+      image: uploaded,
+      price: "600",
+    }).image,
+    uploaded
+  );
 
   // Rejects negative prices
   assert.strictEqual(

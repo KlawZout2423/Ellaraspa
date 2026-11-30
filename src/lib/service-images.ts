@@ -22,10 +22,19 @@ export const SERVICE_PHOTOS: readonly { src: string; label: string }[] = [
 
 const ALLOWED = new Set(SERVICE_PHOTOS.map((photo) => photo.src));
 
-/** Only a listed photo can be saved. Blank (or a stale path) means "use the suggestion". */
+// Photos uploaded from the owner's phone live in our own public Storage bucket.
+// A tight pattern stops arbitrary URLs being saved in a service row.
+const UPLOADED_PHOTO =
+  /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/service-photos\/[A-Za-z0-9._-]+$/i;
+
+export function isUploadedPhoto(value: string | null | undefined): boolean {
+  return UPLOADED_PHOTO.test((value ?? "").trim());
+}
+
+/** Only a listed photo or one from our own bucket can be saved. Blank/stale means "use the suggestion". */
 export function servicePhoto(value: string | null | undefined): string {
   const path = (value ?? "").trim();
-  return ALLOWED.has(path) ? path : "";
+  return ALLOWED.has(path) || isUploadedPhoto(path) ? path : "";
 }
 
 // Used when the owner hasn't chosen a photo for a treatment yet.

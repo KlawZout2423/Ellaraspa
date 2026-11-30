@@ -4,15 +4,15 @@
 
 **Design:** `docs/superpowers/specs/2026-11-30-service-photo-picker-design.md`
 
-**Goal:** On **Services & prices**, the owner picks a photo for each treatment when adding or editing it. The site uses that photo instead of the name-based guess.
+**Goal:** On **Services & prices**, the owner picks an existing spa photo or uploads one from their phone for each treatment when adding or editing it. The site uses that photo instead of the name-based guess.
 
-**Branch:** `feat/service-photo-picker`, from `main`. The paused Hubtel payment files stay uncommitted and out of this commit.
+**Branch:** `feat/service-photo-upload`, from `feat/service-photo-picker`. The paused Hubtel payment files stay stashed and out of this commit.
 
 ## Global constraints
 
 - Read the Next.js docs before writing code (`AGENTS.md`); relevant: `01-app/04-functions/revalidatePath.md`, `01-app/03-api-reference/04-functions/updateTag.md`.
-- No file uploads, no Supabase Storage, no new dependencies.
-- Only paths in the curated photo list can be saved.
+- No new dependencies. Uploads go through Supabase Storage with the service-role client after an owner check.
+- Only curated paths and URLs from our own `service-photos` bucket can be saved.
 - Migrations must be safe to re-run.
 - Testable logic stays in `src/lib/*.ts` with relative imports so `tests/*.test.mjs` can load it.
 
@@ -64,3 +64,17 @@
 - [ ] Update service validation test to include `image` and assert an unknown path is safe.
 - [ ] Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 - [ ] Commit only the service-photo files with a normal commit message; leave the Hubtel payment files untracked.
+
+---
+
+## Task 6: Upload a photo from the phone gallery
+
+**Files:** `supabase/migrations/0016_service_photo_uploads.sql`, `next.config.ts`, `src/lib/service-images.ts`, `src/app/dashboard/actions.ts`, `src/app/dashboard/services/service-form.tsx`, `tests/brand.test.mjs`, `tests/validation.test.mjs`
+
+- [ ] Create the `service-photos` Storage bucket: public reads only, 5 MB limit, JPG/PNG/WebP; no anon/authenticated write policies.
+- [ ] Allow `serverActions.bodySizeLimit: '8mb'` and `images.remotePatterns` for the spa’s Supabase Storage bucket.
+- [ ] Accept uploaded bucket URLs in `servicePhoto()`; keep rejecting unknown/free-text URLs.
+- [ ] Add `uploadServicePhoto(formData)` server action: owner check, file type/size validation, generated filename, service-role upload, save URL on the service when editing, `updateTag(SITE_TAGS.services)`.
+- [ ] Add an **Upload from phone** file input beside the dropdown with a live preview and a clear error for wrong type/oversized files; works on both Add and Edit forms.
+- [ ] Tests: uploaded bucket URL accepted; arbitrary URL rejected; file validation helper if extracted.
+- [ ] Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`; commit only upload files, leaving Hubtel payment work stashed.

@@ -6,7 +6,7 @@ import { getStaff, type Staff } from "@/lib/auth";
 import { SITE_TAGS } from "@/lib/data";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
 import { expectField, packageSchema } from "@/lib/package-rules";
-import { servicePhoto } from "@/lib/service-images";
+import { servicePhoto, isUploadedPhoto } from "@/lib/service-images";
 import { staffChangeSchema, type StaffChange } from "@/lib/staff-rules";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { ActionResult, BookingStatus } from "@/lib/types";
@@ -21,6 +21,15 @@ async function staffOrError(ownerOnly = false): Promise<{ staff: Staff } | { err
 function refresh() {
   revalidatePath("/dashboard", "layout");
 }
+
+export type PhotoUploadResult = { ok: true; url: string } | { ok: false; error: string };
+
+const PHOTO_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 // ---------------------------------------------------------------------------
 // Bookings
@@ -277,6 +286,53 @@ const serviceSchema = z.object({
   sort_order: z.coerce.number().int().default(0),
   active: z.string().optional(),
 });
+
+/** Uploads a photo chosen on the owner's phone. Runs on the server, after an owner check. */
+export async function uploadServicePhoto(formData: FormData): Promise<PhotoUploadResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (id && !z.uuid().safeParse(id).success) return { ok: false, error: "Service not found." };
+
+  const file = formData.get("photo");
+  if (!file || typeof file === "string" || typeof file.arrayBuffer !== "function") {
+    return { ok: false, error: "Choose a photo to upload." };
+  }
+  if (file.size === 0) return { ok: false, error: "That photo is empty. Please choose another." };
+  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "Please choose a photo under 5 MB." };
+  const extension = PHOTO_TYPES[file.type];
+  if (!extension) return { ok: false, error: "Use a JPG, PNG or WebP photo from your phone." };
+
+  const supabase = createAdminClient();
+  if (id) {
+    const { data: existing, error: findError } = await supabase
+      .from("services")
+      .select("id")
+      .eq("id", id)
+      .maybeSingle();
+    if (findError || !existing) return { ok: false, error: "Service not found." };
+  }
+
+  const objectPath = `${id.replace(/[^a-zA-Z0-9-]/g, "") || "new"}-${crypto.randomUUID()}.${extension}`;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const { error: uploadError } = await supabase.storage
+    .from("service-photos")
+    .upload(objectPath, bytes, { contentType: file.type, upsert: false });
+  if (uploadError) return { ok: false, error: "Couldn't upload that photo. Please try again." };
+
+  const url = supabase.storage.from("service-photos").getPublicUrl(objectPath).data.publicUrl;
+  if (!isUploadedPhoto(url)) return { ok: false, error: "Couldn't upload that photo. Please try again." };
+
+  if (id) {
+    const { error } = await supabase.from("services").update({ image: url }).eq("id", id);
+    if (error) return { ok: false, error: "Photo uploaded, but the service could not be updated." };
+  }
+
+  updateTag(SITE_TAGS.services);
+  refresh();
+  return { ok: true, url };
+}
 
 export async function saveService(
   _prev: ActionResult | null,

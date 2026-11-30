@@ -1,16 +1,31 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState } from "react";
-import { SERVICE_PHOTOS, serviceImage, servicePhoto } from "@/lib/service-images";
+import { Upload } from "lucide-react";
+import { useActionState, useState, useTransition } from "react";
+import { SERVICE_PHOTOS, isUploadedPhoto, serviceImage, servicePhoto } from "@/lib/service-images";
 import type { Service } from "@/lib/types";
-import { saveService } from "../actions";
+import { saveService, uploadServicePhoto } from "../actions";
 
 export function ServiceForm({ service }: { service?: Service }) {
   const [result, action, pending] = useActionState(saveService, null);
   const [photo, setPhoto] = useState(servicePhoto(service?.image));
+  const [uploadError, setUploadError] = useState("");
+  const [uploading, startUpload] = useTransition();
   const key = service?.id ?? "new";
   const preview = photo || serviceImage(service?.name ?? "");
+
+  function upload(file: File) {
+    const data = new FormData();
+    data.set("id", service?.id ?? "");
+    data.set("photo", file);
+    setUploadError("");
+    startUpload(async () => {
+      const res = await uploadServicePhoto(data);
+      if (res.ok) setPhoto(res.url);
+      else setUploadError(res.error);
+    });
+  }
 
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-[1fr_9rem_6rem]">
@@ -90,7 +105,28 @@ export function ServiceForm({ service }: { service?: Service }) {
                 {p.label}
               </option>
             ))}
+            {isUploadedPhoto(photo) && <option value={photo}>Uploaded photo</option>}
           </select>
+          <label className="btn-outline btn-sm mt-2 inline-flex cursor-pointer items-center gap-2">
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            {uploading ? "Uploading…" : "Upload from phone"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              disabled={uploading || pending}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) upload(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {uploadError && (
+            <p role="alert" className="mt-2 text-xs text-red-700">
+              {uploadError}
+            </p>
+          )}
         </div>
         <Image
           src={preview}
