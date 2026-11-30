@@ -74,6 +74,10 @@ export type Booking = {
   /** Embedded with `therapist:therapists(full_name, active)` when a query asks for it. */
   therapist?: { full_name: string; active: boolean } | null;
   source: "online" | "staff";
+  payment_required?: boolean;
+  payment_status?: import("./payment").PaymentStatus;
+  payment_transaction_id?: string | null;
+  payment_order_id?: string | null;
   created_at: string;
 };
 

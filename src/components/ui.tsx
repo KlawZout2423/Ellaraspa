@@ -1,4 +1,5 @@
-import { STATUS_LABEL, STATUS_STYLE } from "@/lib/format";
+import { PAYMENT_LABEL, PAYMENT_STYLE, STATUS_LABEL, STATUS_STYLE } from "@/lib/format";
+import type { PaymentStatus } from "@/lib/payment";
 import type { BookingStatus } from "@/lib/types";
 
 export function PageHeader({
@@ -38,6 +39,16 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
     >
       <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[status]}`} />
       {STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+export function PaymentBadge({ status }: { status: PaymentStatus }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ring-1 ring-inset ${PAYMENT_STYLE[status]}`}
+    >
+      {PAYMENT_LABEL[status]}
     </span>
   );
 }

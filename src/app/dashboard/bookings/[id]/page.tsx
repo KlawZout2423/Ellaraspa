@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Reveal } from "@/components/motion";
-import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
+import { PageHeader, PanelSkeleton, PaymentBadge, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { whatsappHref } from "@/lib/contact";
 import { bedLabel, formatMoney, therapistLabel } from "@/lib/format";
+import type { PaymentStatus } from "@/lib/payment";
 import { bookingLink, confirmationMessage, feedbackMessage, reminderMessage } from "@/lib/messages";
 import { sessionActions } from "@/lib/session-actions";
 import { siteUrl } from "@/lib/site";
@@ -14,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatTime, localDateOf, nowMs, todayIn } from "@/lib/time";
 import type { Booking, BookingRequest, Therapist } from "@/lib/types";
 import { RequestActions, WhatsAppButton } from "../../follow-up";
-import { DetailsForm, RescheduleForm, StatusActions } from "./booking-controls";
+import { DetailsForm, RefundControl, RescheduleForm, StatusActions } from "./booking-controls";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -57,6 +58,9 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
   const booking = data as (Booking & { setter: { full_name: string } | null }) | null;
   if (!booking) notFound();
   const request = requestData as BookingRequest | null;
+  const paymentStatus: PaymentStatus = booking.payment_status ?? "none";
+  const canRefund =
+    Boolean(booking.payment_required) && (paymentStatus === "paid" || paymentStatus === "anomaly");
 
   // Who can be chosen: everyone active, plus this booking's therapist even if switched off.
   const therapists = (therapistData ?? []) as Pick<Therapist, "id" | "full_name" | "active">[];
@@ -96,6 +100,7 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={booking.status} />
+            <PaymentBadge status={paymentStatus} />
             <span className="font-mono">{booking.reference}</span>
             <span>· booked {booking.source === "online" ? "online" : "by staff"}</span>
           </span>
@@ -143,6 +148,24 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
         </dl>
 
         <div className="space-y-6">
+          {paymentStatus === "anomaly" && (
+            <section className="card border-l-4 border-l-red-600 bg-red-50 p-6">
+              <h2 className="font-display text-xl text-red-900">Needs review</h2>
+              <p className="mt-2 text-sm text-red-900">
+                Hubtel reported payment for a booking that was no longer payable, or for a different amount. The money
+                has not been marked as paid. Check it before contacting the guest.
+              </p>
+              <p className="mt-3 text-xs text-red-800">
+                Hubtel transaction:{" "}
+                <span className="font-mono">{booking.payment_transaction_id || "Not stored"}</span>
+              </p>
+            </section>
+          )}
+          {canRefund && staff.role === "owner" && (
+            <Panel title="Payment">
+              <RefundControl id={booking.id} />
+            </Panel>
+          )}
           {request && (
             <section className="card border-l-4 border-l-gold-500 p-6">
               <h2 className="font-display text-xl text-forest-900">

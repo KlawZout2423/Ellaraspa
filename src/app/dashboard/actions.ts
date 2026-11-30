@@ -3,9 +3,11 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { getStaff, type Staff } from "@/lib/auth";
-import { SITE_TAGS } from "@/lib/data";
+import { getSettings, SITE_TAGS } from "@/lib/data";
+import { sendRefundNotice } from "@/lib/email";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
 import { expectField, packageSchema } from "@/lib/package-rules";
+import { requestHubtelRefund } from "@/lib/payment-gateway";
 import { MAX_PHOTO_BYTES, photoExtension } from "@/lib/photo-rules";
 import { servicePhoto, isUploadedPhoto } from "@/lib/service-images";
 import { staffChangeSchema, type StaffChange } from "@/lib/staff-rules";
@@ -93,6 +95,84 @@ export async function rescheduleBooking(id: string, startAt: string): Promise<Ac
       ? "Booking moved. The therapist is busy at the new time, so choose another."
       : "Booking moved.",
   };
+}
+
+type RefundRow = {
+  reference: string;
+  service_name: string;
+  price: number | string;
+  customer_name: string;
+  customer_email: string | null;
+  start_at: string;
+  status: BookingStatus;
+  payment_required: boolean;
+  payment_status: string;
+  payment_amount: number | string | null;
+  payment_transaction_id: string | null;
+  payment_order_id: string | null;
+};
+
+/** Owner-only: Hubtel must accept the refund before the booking is changed. */
+export async function refundAndCancelBooking(id: string): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("bookings")
+    .select(
+      "reference, service_name, price, customer_name, customer_email, start_at, status, payment_required, payment_status, payment_amount, payment_transaction_id, payment_order_id",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !data) return { ok: false, error: "Booking not found." };
+  const booking = data as RefundRow;
+  if (!booking.payment_required || !["paid", "anomaly"].includes(booking.payment_status)) {
+    return { ok: false, error: "This booking has no payment to refund." };
+  }
+  if (booking.status === "cancelled" || booking.payment_status === "refunded") {
+    return { ok: false, error: "This booking has already been refunded or cancelled." };
+  }
+
+  const refundId = booking.payment_order_id || booking.payment_transaction_id;
+  if (!refundId) {
+    return { ok: false, error: "Hubtel did not leave a refund reference. Please contact Hubtel support." };
+  }
+
+  try {
+    await requestHubtelRefund(refundId, Number(booking.payment_amount ?? booking.price));
+  } catch (err) {
+    return { ok: false, error: friendlyError({ message: err instanceof Error ? err.message : "" }) };
+  }
+
+  const { error: updateError } = await admin
+    .from("bookings")
+    .update({ status: "cancelled", payment_status: "refunded" })
+    .eq("id", id);
+  if (updateError) return { ok: false, error: friendlyError(updateError) };
+
+  if (booking.customer_email) {
+    try {
+      const settings = await getSettings();
+      await sendRefundNotice(
+        {
+          to: booking.customer_email,
+          customerName: booking.customer_name,
+          reference: booking.reference,
+          serviceName: booking.service_name,
+          price: Number(booking.payment_amount ?? booking.price),
+          startAt: booking.start_at,
+        },
+        settings,
+      );
+    } catch (err) {
+      console.warn("Refund notice skipped:", err instanceof Error ? err.message : "unknown");
+    }
+  }
+
+  refresh();
+  revalidatePath(`/book/${booking.reference}`);
+  return { ok: true, message: "Payment refunded and booking cancelled. The guest has been notified." };
 }
 
 // ---------------------------------------------------------------------------

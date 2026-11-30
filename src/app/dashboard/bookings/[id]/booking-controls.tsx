@@ -10,6 +10,7 @@ import {
   addTherapistToBooking,
   assignTherapist,
   checkInBooking,
+  refundAndCancelBooking,
   rescheduleBooking,
   setBookingStatus,
   updateBookingDetails,
@@ -288,6 +289,36 @@ export function RescheduleForm({
           {saving ? "Moving…" : "Move booking"}
         </button>
       </div>
+      <Feedback result={result} />
+    </div>
+  );
+}
+
+export function RefundControl({ id }: { id: string }) {
+  const [pending, start] = useTransition();
+  const [result, setResult] = useState<ActionResult | null>(null);
+
+  function refund() {
+    if (
+      !window.confirm("Refund this payment and cancel the booking? The time will be freed and the guest notified.")
+    ) {
+      return;
+    }
+    start(async () => setResult(await refundAndCancelBooking(id)));
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-stone-600">
+        Hubtel returns the full price before the booking is cancelled and the guest is emailed.
+      </p>
+      <button
+        className="btn btn-sm border border-red-200 text-red-700 hover:bg-red-50"
+        disabled={pending}
+        onClick={refund}
+      >
+        Refund &amp; cancel
+      </button>
       <Feedback result={result} />
     </div>
   );

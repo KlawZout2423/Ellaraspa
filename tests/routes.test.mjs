@@ -160,3 +160,24 @@ test("Guest booking page explains every payment state", () => {
   assert.ok(control.includes("getPaymentStatus("), "Check button must ask the server");
   assert.ok(control.includes("startBookingPayment("), "Pay button must start hosted checkout");
 });
+
+test("Dashboard shows payment state and owner-only refund and cancel", () => {
+  const list = fs.readFileSync(path.resolve(process.cwd(), "src/app/dashboard/bookings/page.tsx"), "utf8");
+  const detail = fs.readFileSync(path.resolve(process.cwd(), "src/app/dashboard/bookings/[id]/page.tsx"), "utf8");
+  const controls = fs.readFileSync(
+    path.resolve(process.cwd(), "src/app/dashboard/bookings/[id]/booking-controls.tsx"),
+    "utf8",
+  );
+  const actions = fs.readFileSync(path.resolve(process.cwd(), "src/app/dashboard/actions.ts"), "utf8");
+
+  assert.ok(list.includes("<PaymentBadge"), "Booking list must show payment badges");
+  assert.ok(detail.includes("<PaymentBadge"), "Booking detail must show payment badges");
+  assert.ok(detail.includes("Needs review"), "Anomaly bookings must be flagged");
+  assert.ok(detail.includes("payment_transaction_id"), "Owner must see the transaction id for review");
+  assert.ok(controls.includes("Refund &amp; cancel"), "Owner gets an explicit refund action");
+  assert.match(controls, /Refund this payment and cancel the booking\?/, "Refund needs a clear confirmation");
+  assert.ok(actions.includes("refundAndCancelBooking("), "Refund must run through a server action");
+  assert.ok(actions.includes("requestHubtelRefund("), "Server action must call Hubtel refund");
+  assert.ok(actions.includes("payment_status: \"refunded\""), "Refund must be recorded");
+  assert.ok(actions.includes("sendRefundNotice("), "Guest must be emailed after a refund");
+});

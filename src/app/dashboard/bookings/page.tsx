@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Reveal, Swap } from "@/components/motion";
-import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
+import { PageHeader, PanelSkeleton, PaymentBadge, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { bookingSearchFilters } from "@/lib/customers";
 import { getSettings } from "@/lib/data";
@@ -139,7 +139,10 @@ async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings
                     </span>
                   </td>
                   <td className="px-4 py-3.5">
-                    <StatusBadge status={b.status} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge status={b.status} />
+                      <PaymentBadge status={b.payment_status ?? "none"} />
+                    </div>
                   </td>
                   <td className="px-4 py-3.5 text-right font-medium text-forest-900">
                     {formatMoney(Number(b.price), settings.currency)}
