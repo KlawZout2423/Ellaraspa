@@ -21,14 +21,30 @@ export const SERVICE_PHOTOS: readonly { src: string; label: string }[] = [
 ];
 
 const ALLOWED = new Set(SERVICE_PHOTOS.map((photo) => photo.src));
+const UPLOAD_PREFIX = "/storage/v1/object/public/service-photos/";
 
-// Photos uploaded from the owner's phone live in our own public Storage bucket.
-// A tight pattern stops arbitrary URLs being saved in a service row.
-const UPLOADED_PHOTO =
-  /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/service-photos\/[A-Za-z0-9._-]+$/i;
+function supabaseHost(): string {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
 
+/** Only a photo in this spa's own public Storage bucket is valid. */
 export function isUploadedPhoto(value: string | null | undefined): boolean {
-  return UPLOADED_PHOTO.test((value ?? "").trim());
+  const raw = (value ?? "").trim();
+  const host = supabaseHost();
+  if (!raw || !host) return false;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.hostname.toLowerCase() !== host) return false;
+    if (!url.pathname.startsWith(UPLOAD_PREFIX)) return false;
+    if (url.search || url.hash) return false;
+    return /^[A-Za-z0-9._-]+$/.test(url.pathname.slice(UPLOAD_PREFIX.length));
+  } catch {
+    return false;
+  }
 }
 
 /** Only a listed photo or one from our own bucket can be saved. Blank/stale means "use the suggestion". */

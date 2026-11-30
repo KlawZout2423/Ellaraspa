@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { bookingSchema } from "../src/lib/booking-rules.ts";
+import { MAX_PHOTO_BYTES, photoExtension } from "../src/lib/photo-rules.ts";
 import { servicePhoto } from "../src/lib/service-images.ts";
+
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://abc123.supabase.co";
 
 // Booking rules are imported from the app; the other schemas are still re-created here.
 
@@ -153,6 +156,18 @@ test("Service CRUD Validation - Prices in Cedis (GHS)", () => {
     }).success,
     false
   );
+});
+
+test("Phone photos are checked by their bytes, not just the declared type", () => {
+  assert.strictEqual(MAX_PHOTO_BYTES, 5 * 1024 * 1024);
+  assert.strictEqual(photoExtension(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg"), "jpg");
+  assert.strictEqual(photoExtension(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), "image/png"), "png");
+  const webp = new Uint8Array(12);
+  webp.set([0x52, 0x49, 0x46, 0x46]);
+  webp.set([0x57, 0x45, 0x42, 0x50], 8);
+  assert.strictEqual(photoExtension(webp, "image/webp"), "webp");
+  assert.strictEqual(photoExtension(new Uint8Array([0x3c, 0x68, 0x74, 0x6d]), "image/jpeg"), "");
+  assert.strictEqual(photoExtension(new Uint8Array([0xff, 0xd8, 0xff]), "image/heic"), "");
 });
 
 test("Spa Settings Validation - Hour Refinement & Capacity", () => {

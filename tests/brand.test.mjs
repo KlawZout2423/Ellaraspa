@@ -13,6 +13,8 @@ import { whatsappHref } from "../src/lib/contact.ts";
 import { formatPrice } from "../src/lib/format.ts";
 import { SERVICE_PHOTOS, isUploadedPhoto, serviceImage, servicePhoto } from "../src/lib/service-images.ts";
 
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://abc123.supabase.co";
+
 test("Owner services - each offers words for the picker and asks for a price", () => {
   assert.strictEqual(OWNER_SERVICES.length, 5);
   for (const s of OWNER_SERVICES) {
@@ -125,6 +127,9 @@ test("Service images - a chosen photo wins, blank keeps the suggestion", () => {
   const uploaded = "https://abc123.supabase.co/storage/v1/object/public/service-photos/service-1-abc.jpg";
   assert.strictEqual(isUploadedPhoto(uploaded), true);
   assert.strictEqual(servicePhoto(uploaded), uploaded);
+  const otherProject = uploaded.replace("abc123", "other999");
+  assert.strictEqual(isUploadedPhoto(otherProject), false);
+  assert.strictEqual(servicePhoto(otherProject), "");
   assert.strictEqual(isUploadedPhoto("https://example.com/photo.jpg"), false);
   assert.strictEqual(servicePhoto("https://example.com/photo.jpg"), "");
 });

@@ -6,6 +6,7 @@ import { getStaff, type Staff } from "@/lib/auth";
 import { SITE_TAGS } from "@/lib/data";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
 import { expectField, packageSchema } from "@/lib/package-rules";
+import { MAX_PHOTO_BYTES, photoExtension } from "@/lib/photo-rules";
 import { servicePhoto, isUploadedPhoto } from "@/lib/service-images";
 import { staffChangeSchema, type StaffChange } from "@/lib/staff-rules";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -22,14 +23,38 @@ function refresh() {
   revalidatePath("/dashboard", "layout");
 }
 
-export type PhotoUploadResult = { ok: true; url: string } | { ok: false; error: string };
+type PhotoUpload = { ok: true; url: string } | { ok: false; error: string };
 
-const PHOTO_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+async function uploadServicePhotoFile(file: File, id: string): Promise<PhotoUpload> {
+  if (file.size === 0) return { ok: false, error: "That photo is empty. Please choose another." };
+  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "Please choose a photo under 5 MB." };
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const extension = photoExtension(bytes, file.type);
+  if (!extension) return { ok: false, error: "Use a real JPG, PNG or WebP photo from your phone." };
+
+  const supabase = createAdminClient();
+  const objectPath = `${id.replace(/[^a-zA-Z0-9-]/g, "") || "new"}-${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage
+    .from("service-photos")
+    .upload(objectPath, bytes, { contentType: file.type, upsert: false });
+  if (error) return { ok: false, error: "Couldn't upload that photo. Please try again." };
+
+  const url = supabase.storage.from("service-photos").getPublicUrl(objectPath).data.publicUrl;
+  if (!isUploadedPhoto(url)) {
+    await supabase.storage.from("service-photos").remove([objectPath]);
+    return { ok: false, error: "Couldn't upload that photo. Please try again." };
+  }
+  return { ok: true, url };
+}
+
+async function removeServicePhoto(url: string): Promise<void> {
+  if (!isUploadedPhoto(url)) return;
+  const objectPath = new URL(url).pathname.split("/").pop() ?? "";
+  if (!/^[A-Za-z0-9._-]+$/.test(objectPath)) return;
+  const supabase = createAdminClient();
+  await supabase.storage.from("service-photos").remove([objectPath]);
+}
 
 // ---------------------------------------------------------------------------
 // Bookings
@@ -287,53 +312,6 @@ const serviceSchema = z.object({
   active: z.string().optional(),
 });
 
-/** Uploads a photo chosen on the owner's phone. Runs on the server, after an owner check. */
-export async function uploadServicePhoto(formData: FormData): Promise<PhotoUploadResult> {
-  const auth = await staffOrError(true);
-  if ("error" in auth) return { ok: false, error: auth.error };
-
-  const id = String(formData.get("id") ?? "").trim();
-  if (id && !z.uuid().safeParse(id).success) return { ok: false, error: "Service not found." };
-
-  const file = formData.get("photo");
-  if (!file || typeof file === "string" || typeof file.arrayBuffer !== "function") {
-    return { ok: false, error: "Choose a photo to upload." };
-  }
-  if (file.size === 0) return { ok: false, error: "That photo is empty. Please choose another." };
-  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "Please choose a photo under 5 MB." };
-  const extension = PHOTO_TYPES[file.type];
-  if (!extension) return { ok: false, error: "Use a JPG, PNG or WebP photo from your phone." };
-
-  const supabase = createAdminClient();
-  if (id) {
-    const { data: existing, error: findError } = await supabase
-      .from("services")
-      .select("id")
-      .eq("id", id)
-      .maybeSingle();
-    if (findError || !existing) return { ok: false, error: "Service not found." };
-  }
-
-  const objectPath = `${id.replace(/[^a-zA-Z0-9-]/g, "") || "new"}-${crypto.randomUUID()}.${extension}`;
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const { error: uploadError } = await supabase.storage
-    .from("service-photos")
-    .upload(objectPath, bytes, { contentType: file.type, upsert: false });
-  if (uploadError) return { ok: false, error: "Couldn't upload that photo. Please try again." };
-
-  const url = supabase.storage.from("service-photos").getPublicUrl(objectPath).data.publicUrl;
-  if (!isUploadedPhoto(url)) return { ok: false, error: "Couldn't upload that photo. Please try again." };
-
-  if (id) {
-    const { error } = await supabase.from("services").update({ image: url }).eq("id", id);
-    if (error) return { ok: false, error: "Photo uploaded, but the service could not be updated." };
-  }
-
-  updateTag(SITE_TAGS.services);
-  refresh();
-  return { ok: true, url };
-}
-
 export async function saveService(
   _prev: ActionResult | null,
   formData: FormData,
@@ -341,16 +319,47 @@ export async function saveService(
   const auth = await staffOrError(true);
   if ("error" in auth) return { ok: false, error: auth.error };
 
-  const parsed = serviceSchema.safeParse(Object.fromEntries(formData));
+  // The file input arrives as a File; validation only needs the text fields.
+  const fields = [...formData.entries()].filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string",
+  );
+  const parsed = serviceSchema.safeParse(Object.fromEntries(fields));
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { id, active, ...v } = parsed.data;
   const row = { ...v, active: active === "on" };
 
   const supabase = await createClient();
+  let previousImage = "";
+  if (id) {
+    const { data: existing } = await supabase
+      .from("services")
+      .select("image")
+      .eq("id", id)
+      .maybeSingle();
+    previousImage = existing?.image ?? "";
+  }
+
+  // Upload only when the form is saved, so abandoned forms leave no public photos behind.
+  const file = formData.get("photo");
+  let uploadedUrl = "";
+  if (file && typeof file !== "string" && typeof file.arrayBuffer === "function") {
+    const uploaded = await uploadServicePhotoFile(file, id);
+    if (!uploaded.ok) return { ok: false, error: uploaded.error };
+    uploadedUrl = uploaded.url;
+    row.image = uploadedUrl;
+  }
+
   const { error } = id
     ? await supabase.from("services").update(row).eq("id", id)
     : await supabase.from("services").insert(row);
-  if (error) return { ok: false, error: friendlyError(error) };
+  if (error) {
+    if (uploadedUrl) await removeServicePhoto(uploadedUrl);
+    return { ok: false, error: friendlyError(error) };
+  }
+
+  if (id && previousImage && previousImage !== row.image) {
+    await removeServicePhoto(previousImage);
+  }
 
   updateTag(SITE_TAGS.services);
   refresh();
