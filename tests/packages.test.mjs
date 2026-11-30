@@ -6,6 +6,8 @@ import { BRAND } from "../src/lib/brand.ts";
 import { packageSchema } from "../src/lib/package-rules.ts";
 import { PACKAGE_PHOTOS, includesFrom, packagePhoto, reserveMessage } from "../src/lib/packages.ts";
 
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://abc123.supabase.co";
+
 const read = (file) => fs.readFileSync(path.resolve(process.cwd(), file), "utf8");
 
 const FORM = {
@@ -72,6 +74,15 @@ test("Packages - only the site's own photos can be chosen", () => {
   }
   assert.strictEqual(packagePhoto("https://example.com/x.jpg"), PACKAGE_PHOTOS[0].src);
   assert.strictEqual(packagePhoto(""), PACKAGE_PHOTOS[0].src);
+});
+
+test("Packages - an uploaded photo from our own bucket is kept", () => {
+  const uploaded = "https://abc123.supabase.co/storage/v1/object/public/service-photos/package-123.jpg";
+  assert.strictEqual(packagePhoto(uploaded), uploaded);
+
+  const otherProject =
+    "https://other.supabase.co/storage/v1/object/public/service-photos/package-123.jpg";
+  assert.strictEqual(packagePhoto(otherProject), PACKAGE_PHOTOS[0].src);
 });
 
 test("Packages - the WhatsApp message names the package", () => {

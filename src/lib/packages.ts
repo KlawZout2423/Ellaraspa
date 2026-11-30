@@ -1,3 +1,5 @@
+import { isUploadedPhoto } from "./service-images.ts";
+
 /** The spa photos the owner can pick from for a package. The first is the default. */
 export const PACKAGE_PHOTOS = [
   { src: "/images/candles-towels.jpg", label: "Candles and rolled towels" },
@@ -18,9 +20,11 @@ export const PACKAGE_PHOTOS = [
   { src: "/images/nail-care.jpg", label: "Nail care" },
 ] as const;
 
-/** A photo from the list above, or the default when the saved one isn't on it. */
+/** A built-in photo, a photo uploaded to our own bucket, or the default when the value is unknown. */
 export function packagePhoto(src: string): string {
-  return PACKAGE_PHOTOS.find((photo) => photo.src === src)?.src ?? PACKAGE_PHOTOS[0].src;
+  const value = (src ?? "").trim();
+  return PACKAGE_PHOTOS.find((photo) => photo.src === value)?.src ??
+    (isUploadedPhoto(value) ? value : PACKAGE_PHOTOS[0].src);
 }
 
 /** Turns the dashboard's "one per line" box into a list, dropping blank lines and bullet marks. */
