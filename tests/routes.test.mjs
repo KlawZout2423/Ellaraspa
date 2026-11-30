@@ -234,3 +234,19 @@ test("Package saving uploads on save and ignores cleared file inputs", () => {
     "Package save must delete the superseded blob",
   );
 });
+
+test("Package form offers the gallery picker and phone upload", () => {
+  const form = fs.readFileSync(
+    path.resolve(process.cwd(), "src/app/dashboard/packages/package-form.tsx"),
+    "utf8",
+  );
+
+  assert.ok(form.includes("Use suggested photo"), "Packages need a no-photo choice");
+  assert.ok(form.includes("Upload from phone"), "Packages need a phone upload control");
+  assert.ok(form.includes("Clear new photo"), "A staged upload can be discarded");
+  assert.ok(form.includes("previewUrl"), "The new photo needs a live preview");
+  assert.ok(form.includes("MAX_PHOTO_BYTES"), "The form checks the 5 MB limit");
+  assert.ok(form.includes("PHOTO_TYPES"), "The form checks JPG, PNG and WebP");
+  assert.ok(form.includes("isUploadedPhoto"), "Uploaded photos stay selectable after save");
+  assert.match(form, /<Image[\s\S]*?src=\{preview\}/, "The preview renders the selected photo");
+});
