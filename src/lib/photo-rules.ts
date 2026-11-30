@@ -7,6 +7,19 @@ export const PHOTO_TYPES: Readonly<Record<string, string>> = {
 
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
+/** Browsers submit a zero-byte File for a cleared input; that is not a chosen photo. */
+export function isChosenPhotoFile(value: unknown): value is File {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "size" in value &&
+    typeof value.size === "number" &&
+    value.size > 0 &&
+    "arrayBuffer" in value &&
+    typeof value.arrayBuffer === "function"
+  );
+}
+
 function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {
   return bytes.length >= signature.length && signature.every((byte, i) => bytes[i] === byte);
 }

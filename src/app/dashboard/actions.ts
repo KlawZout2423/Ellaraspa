@@ -8,7 +8,7 @@ import { sendRefundNotice } from "@/lib/email";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
 import { expectField, packageSchema } from "@/lib/package-rules";
 import { requestHubtelRefund } from "@/lib/payment-gateway";
-import { MAX_PHOTO_BYTES, photoExtension } from "@/lib/photo-rules";
+import { isChosenPhotoFile, MAX_PHOTO_BYTES, photoExtension } from "@/lib/photo-rules";
 import { servicePhoto, isUploadedPhoto } from "@/lib/service-images";
 import { staffChangeSchema, type StaffChange } from "@/lib/staff-rules";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -422,7 +422,7 @@ export async function saveService(
   // Upload only when the form is saved, so abandoned forms leave no public photos behind.
   const file = formData.get("photo");
   let uploadedUrl = "";
-  if (file && typeof file !== "string" && typeof file.arrayBuffer === "function") {
+  if (isChosenPhotoFile(file)) {
     const uploaded = await uploadServicePhotoFile(file, id);
     if (!uploaded.ok) return { ok: false, error: uploaded.error };
     uploadedUrl = uploaded.url;
