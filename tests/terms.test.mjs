@@ -10,7 +10,10 @@ test("three house rules, conduct first", () => {
     HOUSE_RULES[0],
     "Elara offers professional, therapeutic treatments only. Inappropriate behaviour towards our therapists ends the session at once.",
   );
-  assert.equal(HOUSE_RULES[1], "Booked sessions are not refundable, but can be rebooked.");
+  assert.equal(
+    HOUSE_RULES[1],
+    "The full price is paid when you book online, securely through Hubtel. Booked sessions are not refundable, but can be rebooked.",
+  );
 });
 
 test("ten full sections carry the owner's two rules", () => {

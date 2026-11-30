@@ -13,7 +13,6 @@ import {
   paymentConfig,
   paymentStateMessage,
   STATUS_CHECK_AFTER_MINUTES,
-  type PayableBooking,
   type PaymentStatus,
 } from "./payment";
 import { createAdminClient, createClient, createPublicClient } from "./supabase/server";
