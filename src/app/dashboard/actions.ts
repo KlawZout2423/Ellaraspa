@@ -27,7 +27,11 @@ function refresh() {
 
 type PhotoUpload = { ok: true; url: string } | { ok: false; error: string };
 
-async function uploadServicePhotoFile(file: File, id: string): Promise<PhotoUpload> {
+async function uploadSpaPhotoFile(
+  file: File,
+  id: string,
+  kind: "service" | "package" = "service",
+): Promise<PhotoUpload> {
   if (file.size === 0) return { ok: false, error: "That photo is empty. Please choose another." };
   if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "Please choose a photo under 5 MB." };
 
@@ -36,7 +40,8 @@ async function uploadServicePhotoFile(file: File, id: string): Promise<PhotoUplo
   if (!extension) return { ok: false, error: "Use a real JPG, PNG or WebP photo from your phone." };
 
   const supabase = createAdminClient();
-  const objectPath = `${id.replace(/[^a-zA-Z0-9-]/g, "") || "new"}-${crypto.randomUUID()}.${extension}`;
+  const cleanId = id.replace(/[^a-zA-Z0-9-]/g, "") || "new";
+  const objectPath = `${kind}-${cleanId}-${crypto.randomUUID()}.${extension}`;
   const { error } = await supabase.storage
     .from("service-photos")
     .upload(objectPath, bytes, { contentType: file.type, upsert: false });
@@ -50,7 +55,7 @@ async function uploadServicePhotoFile(file: File, id: string): Promise<PhotoUplo
   return { ok: true, url };
 }
 
-async function removeServicePhoto(url: string): Promise<void> {
+async function removeSpaPhoto(url: string): Promise<void> {
   if (!isUploadedPhoto(url)) return;
   const objectPath = new URL(url).pathname.split("/").pop() ?? "";
   if (!/^[A-Za-z0-9._-]+$/.test(objectPath)) return;
@@ -423,7 +428,7 @@ export async function saveService(
   const file = formData.get("photo");
   let uploadedUrl = "";
   if (isChosenPhotoFile(file)) {
-    const uploaded = await uploadServicePhotoFile(file, id);
+    const uploaded = await uploadSpaPhotoFile(file, id);
     if (!uploaded.ok) return { ok: false, error: uploaded.error };
     uploadedUrl = uploaded.url;
     row.image = uploadedUrl;
@@ -433,12 +438,12 @@ export async function saveService(
     ? await supabase.from("services").update(row).eq("id", id)
     : await supabase.from("services").insert(row);
   if (error) {
-    if (uploadedUrl) await removeServicePhoto(uploadedUrl);
+    if (uploadedUrl) await removeSpaPhoto(uploadedUrl);
     return { ok: false, error: friendlyError(error) };
   }
 
   if (id && previousImage && previousImage !== row.image) {
-    await removeServicePhoto(previousImage);
+    await removeSpaPhoto(previousImage);
   }
 
   updateTag(SITE_TAGS.services);
@@ -458,15 +463,46 @@ export async function savePackage(
   const auth = await staffOrError(true);
   if ("error" in auth) return { ok: false, error: auth.error };
 
-  const parsed = packageSchema.safeParse(Object.fromEntries(formData));
+  // The file input arrives as a File; validation only needs the text fields.
+  const fields = [...formData.entries()].filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string",
+  );
+  const parsed = packageSchema.safeParse(Object.fromEntries(fields));
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { id, ...row } = parsed.data;
 
   const supabase = await createClient();
+  let previousImage = "";
+  if (id) {
+    const { data: existing } = await supabase
+      .from("packages")
+      .select("image")
+      .eq("id", id)
+      .maybeSingle();
+    previousImage = existing?.image ?? "";
+  }
+
+  // Upload only when the form is saved, so abandoned forms leave no public photos behind.
+  const file = formData.get("photo");
+  let uploadedUrl = "";
+  if (isChosenPhotoFile(file)) {
+    const uploaded = await uploadSpaPhotoFile(file, id, "package");
+    if (!uploaded.ok) return { ok: false, error: uploaded.error };
+    uploadedUrl = uploaded.url;
+    row.image = uploadedUrl;
+  }
+
   const { error } = id
     ? await supabase.from("packages").update(row).eq("id", id)
     : await supabase.from("packages").insert(row);
-  if (error) return { ok: false, error: friendlyError(error) };
+  if (error) {
+    if (uploadedUrl) await removeSpaPhoto(uploadedUrl);
+    return { ok: false, error: friendlyError(error) };
+  }
+
+  if (id && previousImage && previousImage !== row.image) {
+    await removeSpaPhoto(previousImage);
+  }
 
   updateTag(SITE_TAGS.packages);
   refresh();

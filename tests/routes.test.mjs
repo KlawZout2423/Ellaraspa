@@ -202,3 +202,35 @@ test("Terms, messages and setup docs describe paid-at-booking", () => {
   assert.match(readme, /0014_hubtel_payments\.sql/, "README must list the payment migration");
   assert.match(readme, /server.only/i, "README must warn credentials are server-only");
 });
+
+test("Package saving uploads on save and ignores cleared file inputs", () => {
+  const actions = fs.readFileSync(path.resolve(process.cwd(), "src/app/dashboard/actions.ts"), "utf8");
+
+  assert.match(actions, /async function uploadSpaPhotoFile\(/, "Upload helper must be shared");
+  assert.match(actions, /async function removeSpaPhoto\(/, "Cleanup helper must be shared");
+  assert.match(
+    actions,
+    /export async function saveService[\s\S]*?isChosenPhotoFile\(file\)/,
+    "Service save must ignore a cleared input",
+  );
+  assert.match(
+    actions,
+    /export async function savePackage[\s\S]*?const fields = \[\.\.\.formData\.entries\(\)\]/,
+    "Package fields must exclude the file entry",
+  );
+  assert.match(
+    actions,
+    /export async function savePackage[\s\S]*?isChosenPhotoFile\(file\)/,
+    "Package save must ignore a cleared input",
+  );
+  assert.match(
+    actions,
+    /export async function savePackage[\s\S]*?uploadSpaPhotoFile\(file,/,
+    "Package save must upload on save",
+  );
+  assert.match(
+    actions,
+    /export async function savePackage[\s\S]*?removeSpaPhoto\(previousImage\)/,
+    "Package save must delete the superseded blob",
+  );
+});
