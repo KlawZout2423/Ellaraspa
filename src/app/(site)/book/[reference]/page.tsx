@@ -7,13 +7,15 @@ import { CalendarPlus, Check, MapPin, MessageCircle, Phone } from "lucide-react"
 import { expireStalePayments } from "@/lib/booking-actions";
 import { telHref, whatsappHref } from "@/lib/contact";
 import { getSettings } from "@/lib/data";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, PAYMENT_LABEL, PAYMENT_STYLE } from "@/lib/format";
 import { spaNoticeMessage } from "@/lib/messages";
+import { paymentStateMessage, type PaymentStatus } from "@/lib/payment";
 import { serviceImage } from "@/lib/service-images";
 import { createPublicClient } from "@/lib/supabase/server";
 import { formatDate, formatTime, nowMs } from "@/lib/time";
 import type { BookingStatus } from "@/lib/types";
 import { FeedbackForm } from "./feedback-form";
+import { PaymentControl } from "./payment-control";
 import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Your booking", robots: { index: false } };
@@ -35,6 +37,8 @@ type PublicBooking = {
   customer_name: string;
   start_at: string;
   status: BookingStatus;
+  payment_required?: boolean;
+  payment_status?: PaymentStatus;
   has_feedback?: boolean;
 };
 
@@ -44,6 +48,14 @@ const HEADLINE: Record<BookingStatus, (first: string) => [string, string]> = {
   completed: (n) => [`Thank you for visiting, ${n}`, "We hope you left feeling restored."],
   no_show: () => ["We missed you", "Your appointment time has passed. We'd love to see you another day."],
   cancelled: () => ["This booking was cancelled", "The time has been released. You're welcome to book again."],
+};
+
+const PAYMENT_HEADING: Partial<Record<PaymentStatus, string>> = {
+  pending: "Payment is being confirmed",
+  failed: "Payment didn't go through",
+  expired: "Payment didn't go through",
+  refunded: "This payment was refunded",
+  anomaly: "We're checking your payment",
 };
 
 async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "params">) {
@@ -60,7 +72,15 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
   if (!booking) notFound();
 
   const tz = settings.timezone;
-  const canRequest = booking.status === "confirmed" && new Date(booking.start_at).getTime() > nowMs();
+  const paymentRequired = Boolean(booking.payment_required);
+  const paymentStatus: PaymentStatus = booking.payment_status ?? "none";
+  const paymentMessage = paymentStateMessage(paymentStatus, paymentRequired);
+  const actionablePayment = paymentRequired && ["pending", "failed", "expired"].includes(paymentStatus);
+  // Change/cancel requests are for visits that are paid or pay-at-spa, never for a held checkout.
+  const canRequest =
+    booking.status === "confirmed" &&
+    new Date(booking.start_at).getTime() > nowMs() &&
+    (!paymentRequired || paymentStatus === "paid");
   const messageDetails = {
     spaName: settings.spa_name,
     customerName: booking.customer_name,
@@ -98,6 +118,13 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
           <p className="mt-2 text-cream-200/90">{subtitle}</p>
         </div>
 
+        {paymentRequired && PAYMENT_HEADING[paymentStatus] && (
+          <div className={`mx-6 mt-6 rounded-xl px-4 py-3 text-sm ring-1 ${PAYMENT_STYLE[paymentStatus]}`}>
+            <p className="font-semibold">{PAYMENT_HEADING[paymentStatus]}</p>
+            <p className="mt-1">{paymentMessage}</p>
+          </div>
+        )}
+
         {booking.status !== "cancelled" && <Timeline status={booking.status} />}
 
         <dl className="divide-y divide-cream-200 px-8 py-2">
@@ -105,10 +132,27 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
           <Item label="Treatment" value={booking.service_name} />
           <Item label="Date" value={formatDate(booking.start_at, tz)} />
           <Item label="Time" value={`${formatTime(booking.start_at, tz)} · 60 minutes`} />
-          <Item label="Price" value={`${formatPrice(Number(booking.price), settings.currency)} · pay at the spa`} />
+          <Item
+            label="Price"
+            value={`${formatPrice(Number(booking.price), settings.currency)} · ${
+              !paymentRequired
+                ? "pay at the spa"
+                : paymentStatus === "paid"
+                  ? "paid at booking"
+                  : PAYMENT_LABEL[paymentStatus].toLowerCase()
+            }`}
+          />
         </dl>
 
-        {(booking.status === "confirmed" || booking.status === "arrived") && (
+        {actionablePayment && (
+          <PaymentControl
+            reference={booking.reference}
+            status={paymentStatus}
+            showCheck={paymentStatus === "pending"}
+          />
+        )}
+
+        {!actionablePayment && (booking.status === "confirmed" || booking.status === "arrived") && (
           <div className="grid gap-3 border-t border-cream-200 p-6 sm:grid-cols-2">
             {settings.whatsapp && booking.status === "confirmed" && (
               <a

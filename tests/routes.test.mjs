@@ -143,3 +143,20 @@ test("Stale payments are swept on demand with a daily fallback only", () => {
   assert.equal(vercel.crons.length, 1, "Only the daily fallback should be scheduled");
   assert.match(vercel.crons[0].schedule, /^0 \d+ \* \* \*$/, "Cron must run once a day");
 });
+
+test("Guest booking page explains every payment state", () => {
+  const page = fs.readFileSync(path.resolve(process.cwd(), "src/app/(site)/book/[reference]/page.tsx"), "utf8");
+  const control = fs.readFileSync(
+    path.resolve(process.cwd(), "src/app/(site)/book/[reference]/payment-control.tsx"),
+    "utf8",
+  );
+
+  assert.ok(page.includes("payment_required"), "Page must read the payment requirement");
+  assert.ok(page.includes("payment_status"), "Page must read the payment state");
+  assert.ok(page.includes("paid at booking"), "Paid bookings must say the price was paid");
+  assert.ok(page.includes("<PaymentControl"), "Actionable states need payment buttons");
+  assert.ok(control.includes("Check payment status"), "Pending payments can be rechecked");
+  assert.ok(control.includes("Pay now"), "Retrying must keep the same booking");
+  assert.ok(control.includes("getPaymentStatus("), "Check button must ask the server");
+  assert.ok(control.includes("startBookingPayment("), "Pay button must start hosted checkout");
+});
