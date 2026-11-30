@@ -1,12 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import Image from "next/image";
+import { useActionState, useState } from "react";
+import { SERVICE_PHOTOS, serviceImage, servicePhoto } from "@/lib/service-images";
 import type { Service } from "@/lib/types";
 import { saveService } from "../actions";
 
 export function ServiceForm({ service }: { service?: Service }) {
   const [result, action, pending] = useActionState(saveService, null);
+  const [photo, setPhoto] = useState(servicePhoto(service?.image));
   const key = service?.id ?? "new";
+  const preview = photo || serviceImage(service?.name ?? "");
 
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-[1fr_9rem_6rem]">
@@ -66,6 +70,34 @@ export function ServiceForm({ service }: { service?: Service }) {
           className="field min-h-24"
           placeholder={"We ask about pressure and areas to focus on\n60 minutes on the table\nTea and quiet time after"}
           defaultValue={service?.expect?.join("\n")}
+        />
+      </div>
+      <div className="flex items-end gap-4 sm:col-span-3">
+        <div className="flex-1">
+          <label className="label" htmlFor={`image-${key}`}>
+            Photo
+          </label>
+          <select
+            id={`image-${key}`}
+            name="image"
+            className="field"
+            value={photo}
+            onChange={(e) => setPhoto(servicePhoto(e.target.value))}
+          >
+            <option value="">Use suggested photo</option>
+            {SERVICE_PHOTOS.map((p) => (
+              <option key={p.src} value={p.src}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Image
+          src={preview}
+          alt=""
+          width={64}
+          height={64}
+          className="h-[2.65rem] w-16 rounded-lg object-cover"
         />
       </div>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-3">

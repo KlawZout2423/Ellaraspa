@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { bookingSchema } from "../src/lib/booking-rules.ts";
+import { servicePhoto } from "../src/lib/service-images.ts";
 
 // Booking rules are imported from the app; the other schemas are still re-created here.
 
@@ -9,6 +10,7 @@ const serviceSchema = z.object({
   id: z.union([z.literal(""), z.string().uuid()]),
   name: z.string().trim().min(2, "Give the service a name.").max(80),
   description: z.string().trim().max(300),
+  image: z.string().default("").transform(servicePhoto),
   price: z.coerce.number({ message: "Enter a price." }).min(0, "Price can't be negative."),
   sort_order: z.coerce.number().int().default(0),
   active: z.string().optional(),
@@ -107,15 +109,26 @@ test("Guest Booking Validation - Rejects Invalid Inputs", () => {
 
 test("Service CRUD Validation - Prices in Cedis (GHS)", () => {
   // Valid cedi amounts (500, 750, 425)
-  assert.ok(
-    serviceSchema.safeParse({
+  const saved = serviceSchema.safeParse({
+    id: "",
+    name: "Deep Tissue Massage",
+    description: "Firm pressure",
+    image: "/images/deep-tissue.jpg",
+    price: "600",
+    sort_order: "2",
+    active: "on",
+  });
+  assert.ok(saved.success);
+  assert.strictEqual(saved.data.image, "/images/deep-tissue.jpg");
+  assert.strictEqual(
+    serviceSchema.parse({
       id: "",
       name: "Deep Tissue Massage",
       description: "Firm pressure",
+      image: "/images/missing.jpg",
       price: "600",
-      sort_order: "2",
-      active: "on",
-    }).success
+    }).image,
+    ""
   );
 
   // Rejects negative prices

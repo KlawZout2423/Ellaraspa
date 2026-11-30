@@ -11,7 +11,7 @@ import {
 } from "../src/lib/brand.ts";
 import { whatsappHref } from "../src/lib/contact.ts";
 import { formatPrice } from "../src/lib/format.ts";
-import { serviceImage } from "../src/lib/service-images.ts";
+import { SERVICE_PHOTOS, serviceImage, servicePhoto } from "../src/lib/service-images.ts";
 
 test("Owner services - each offers words for the picker and asks for a price", () => {
   assert.strictEqual(OWNER_SERVICES.length, 5);
@@ -112,6 +112,27 @@ test("Service images - the owner's treatments each get the photo chosen for them
   assert.strictEqual(serviceImage("Chair Massage"), "/images/chair-massage.jpg");
   assert.strictEqual(serviceImage("Aromatherapy Massage"), "/images/aromatherapy.jpg");
   assert.strictEqual(serviceImage("Hot Stone Therapy"), "/images/salt-stones.jpg");
+});
+
+test("Service images - a chosen photo wins, blank keeps the suggestion", () => {
+  assert.strictEqual(
+    serviceImage("Swedish Massage", "/images/nail-care.jpg"),
+    "/images/nail-care.jpg",
+  );
+  assert.strictEqual(serviceImage("Swedish Massage", ""), "/images/swedish-massage.jpg");
+  assert.strictEqual(serviceImage("Swedish Massage", null), "/images/swedish-massage.jpg");
+  assert.strictEqual(servicePhoto("/images/not-a-photo.jpg"), "");
+});
+
+test("Service photo list - every photo the owner can pick exists on disk", () => {
+  assert.ok(SERVICE_PHOTOS.length > 0);
+  for (const photo of SERVICE_PHOTOS) {
+    assert.ok(
+      fs.existsSync(path.resolve(process.cwd(), "public", `.${photo.src}`)),
+      `Missing ${photo.src}`,
+    );
+    assert.strictEqual(servicePhoto(photo.src), photo.src);
+  }
 });
 
 test("Package photos - both package photos are on the owner's pick list", async () => {

@@ -42,6 +42,8 @@ export type Service = {
   description: string;
   /** "What to expect" lines for the pop-up. Missing before migration 0011. */
   expect?: string[];
+  /** Photo chosen on Services & prices. Empty means use the name-based suggestion. */
+  image: string;
   price: number;
   active: boolean;
   sort_order: number;

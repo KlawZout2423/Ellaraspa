@@ -24,7 +24,7 @@ export function BookingSide({
   return (
     <aside className="relative isolate hidden min-h-[36rem] flex-col justify-between gap-8 overflow-hidden p-8 xl:p-12 lg:sticky lg:top-(--head) lg:h-[calc(100vh-var(--head))] lg:self-start text-cream-50 lg:flex">
       <Image
-        src={service ? serviceImage(service.name) : "/images/candles-towels.jpg"}
+        src={service ? serviceImage(service.name, service.image) : "/images/candles-towels.jpg"}
         alt=""
         fill
         sizes="(min-width: 1024px) 32vw, 1px"

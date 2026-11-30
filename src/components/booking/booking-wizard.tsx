@@ -219,7 +219,7 @@ export function BookingWizard(props: Props) {
                   >
                     <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
                       <Image
-                        src={serviceImage(s.name)}
+                        src={serviceImage(s.name, s.image)}
                         alt=""
                         fill
                         loading={idx < 3 ? "eager" : "lazy"}

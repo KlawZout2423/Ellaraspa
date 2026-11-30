@@ -20,7 +20,7 @@ export function TreatmentStrip({
   return (
     <div className="relative isolate h-24 overflow-hidden rounded-2xl text-cream-50">
       <Image
-        src={serviceImage(service.name)}
+        src={serviceImage(service.name, service.image)}
         alt=""
         fill
         sizes="(min-width: 672px) 42rem, 100vw"

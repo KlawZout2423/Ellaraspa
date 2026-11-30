@@ -190,7 +190,7 @@ async function FindYourTreatment() {
       </h2>
       <TreatmentPicker
         needs={needs}
-        services={services.map((s) => ({ id: s.id, name: s.name, image: serviceImage(s.name) }))}
+        services={services.map((s) => ({ id: s.id, name: s.name, image: serviceImage(s.name, s.image) }))}
       />
     </section>
   );

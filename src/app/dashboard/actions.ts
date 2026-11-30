@@ -6,6 +6,7 @@ import { getStaff, type Staff } from "@/lib/auth";
 import { SITE_TAGS } from "@/lib/data";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
 import { expectField, packageSchema } from "@/lib/package-rules";
+import { servicePhoto } from "@/lib/service-images";
 import { staffChangeSchema, type StaffChange } from "@/lib/staff-rules";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { ActionResult, BookingStatus } from "@/lib/types";
@@ -271,6 +272,7 @@ const serviceSchema = z.object({
   name: z.string().trim().min(2, "Give the service a name.").max(80),
   description: z.string().trim().max(300),
   expect: expectField,
+  image: z.string().default("").transform(servicePhoto),
   price: z.coerce.number({ message: "Enter a price." }).min(0, "Price can't be negative."),
   sort_order: z.coerce.number().int().default(0),
   active: z.string().optional(),

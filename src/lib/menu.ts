@@ -38,7 +38,7 @@ export function menuItems(services: Service[], packages: Package[], currency: st
         description: s.description,
         expect: s.expect ?? [],
         price: formatPrice(s.price, currency),
-        image: serviceImage(s.name),
+        image: serviceImage(s.name, s.image),
         placeholder: isPlaceholderService(s.id),
       }),
     ),

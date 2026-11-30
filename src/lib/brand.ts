@@ -16,6 +16,7 @@ const ownerService = (id: string, name: string, description: string, sort_order:
   id: `owner-${id}`,
   name,
   description,
+  image: "",
   price: 0,
   active: true,
   sort_order,

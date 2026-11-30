@@ -47,9 +47,10 @@ const HEADLINE: Record<BookingStatus, (first: string) => [string, string]> = {
 
 async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "params">) {
   const { reference } = await params;
-  const [{ data }, { data: openRequest }, settings] = await Promise.all([
+  const [{ data }, { data: openRequest }, { data: savedImage }, settings] = await Promise.all([
     createPublicClient().rpc("get_public_booking", { p_reference: reference }),
     createPublicClient().rpc("get_open_request", { p_reference: reference }),
+    createPublicClient().rpc("get_public_booking_image", { p_reference: reference }),
     getSettings(),
   ]);
   const booking = data as PublicBooking | null;
@@ -78,7 +79,13 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
     <div className="space-y-6">
       <div className="rise-in card overflow-hidden">
         <div className="relative isolate bg-forest-900 px-8 py-10 text-center text-cream-50">
-          <Image src={serviceImage(booking.service_name)} alt="" fill sizes="42rem" className="-z-10 object-cover opacity-25" />
+          <Image
+            src={typeof savedImage === "string" && savedImage ? savedImage : serviceImage(booking.service_name)}
+            alt=""
+            fill
+            sizes="42rem"
+            className="-z-10 object-cover opacity-25"
+          />
           {(booking.status === "confirmed" || booking.status === "arrived") && (
             <span className="pop ring relative mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gold-500 text-gold-300 [animation-delay:250ms]">
               <Check className="h-8 w-8 text-forest-950" strokeWidth={3} aria-hidden="true" />
