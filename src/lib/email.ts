@@ -31,7 +31,7 @@ export async function sendBookingConfirmation(booking: Confirmation, settings: S
     <div style="font-family:Georgia,serif;background:#fdf3e7;padding:32px;color:#2f3e20">
       <div style="max-width:520px;margin:auto;background:#fff;border-top:4px solid #b3873a;padding:32px">
         <h1 style="margin:0 0 8px;font-weight:normal">${escapeHtml(settings.spa_name)}</h1>
-        <p>Dear ${escapeHtml(booking.customerName)}, your appointment is confirmed.</p>
+        <p>Dear ${escapeHtml(booking.customerName)}, your appointment is confirmed. Payment received.</p>
         <table style="width:100%;border-collapse:collapse;margin:16px 0">
           <tr><td style="padding:6px 0;color:#6b6b6b">Treatment</td><td>${escapeHtml(booking.serviceName)}</td></tr>
           <tr><td style="padding:6px 0;color:#6b6b6b">When</td><td>${escapeHtml(when)}</td></tr>

@@ -49,6 +49,7 @@ export async function NeedsAttention({ settings }: { settings: Settings }) {
     reference: b.reference,
     address: settings.address,
     link: bookingLink(siteUrl(), b.reference),
+    paid: b.payment_status === "paid",
   });
 
   return (

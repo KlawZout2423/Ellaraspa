@@ -1,11 +1,11 @@
 /** Bump this whenever the wording below changes; each online booking records the version it agreed to. */
-export const TERMS_VERSION = "2026-11-01";
-export const TERMS_UPDATED = "1 November 2026";
+export const TERMS_VERSION = "2026-11-29";
+export const TERMS_UPDATED = "29 November 2026";
 
 /** The short rules shown on the booking screen, right above the tick-box. */
 export const HOUSE_RULES: readonly string[] = [
   "Elara offers professional, therapeutic treatments only. Inappropriate behaviour towards our therapists ends the session at once.",
-  "Booked sessions are not refundable, but can be rebooked.",
+  "The full price is paid when you book online, securely through Hubtel. Booked sessions are not refundable, but can be rebooked.",
   "Please arrive on time. Late arrivals may get a shorter session.",
 ];
 
@@ -18,7 +18,7 @@ export const TERMS_SECTIONS: readonly TermsSection[] = [
   },
   {
     title: "Bookings, payment and refunds",
-    body: "A booking reserves a day, time and treatment for you. Payment is made at the spa after your treatment. Booked sessions are not refundable. If you cannot come, please tell us as early as you can and we will rebook you for another time.",
+    body: "A booking reserves a day, time and treatment for you. New online bookings are paid in full at the time of booking through Hubtel's secure checkout. Bookings made by phone or at the spa are paid at the spa. Booked sessions are not refundable if you cannot come; tell us as early as you can and we will rebook you for another time. Refunds are made only if Elara cancels a paid booking.",
   },
   {
     title: "Arriving on time",

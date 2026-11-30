@@ -91,6 +91,7 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
     reference: booking.reference,
     address: settings.address,
     link: bookingLink(siteUrl(), booking.reference),
+    paid: paymentStatus === "paid",
   };
 
   return (

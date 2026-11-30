@@ -181,3 +181,24 @@ test("Dashboard shows payment state and owner-only refund and cancel", () => {
   assert.ok(actions.includes("payment_status: \"refunded\""), "Refund must be recorded");
   assert.ok(actions.includes("sendRefundNotice("), "Guest must be emailed after a refund");
 });
+
+test("Terms, messages and setup docs describe paid-at-booking", () => {
+  const terms = fs.readFileSync(path.resolve(process.cwd(), "src/lib/terms.ts"), "utf8");
+  const email = fs.readFileSync(path.resolve(process.cwd(), "src/lib/email.ts"), "utf8");
+  const messages = fs.readFileSync(path.resolve(process.cwd(), "src/lib/messages.ts"), "utf8");
+  const env = fs.readFileSync(path.resolve(process.cwd(), ".env.example"), "utf8");
+  const readme = fs.readFileSync(path.resolve(process.cwd(), "README.md"), "utf8");
+
+  assert.ok(terms.includes('TERMS_VERSION = "2026-11-29"'), "Terms version must be bumped");
+  assert.match(terms, /full price is paid when you book/i, "House rules must mention payment at booking");
+  assert.match(terms, /Hubtel/, "Terms must name the payment provider");
+  assert.match(terms, /only if Elara cancels/i, "Refund policy must be explicit");
+  assert.match(email, /payment received/i, "Confirmation email must say money arrived");
+  assert.match(messages, /payment received/i, "WhatsApp copy must say money arrived");
+  assert.match(env, /^HUBTEL_API_ID=$/m, "API id placeholder must be documented");
+  assert.match(env, /^HUBTEL_API_KEY=$/m, "API key placeholder must be documented");
+  assert.match(env, /^HUBTEL_MERCHANT_ACCOUNT_NUMBER=$/m, "Merchant placeholder must be documented");
+  assert.match(env, /^CRON_SECRET=$/m, "Cron secret placeholder must be documented");
+  assert.match(readme, /0014_hubtel_payments\.sql/, "README must list the payment migration");
+  assert.match(readme, /server.only/i, "README must warn credentials are server-only");
+});

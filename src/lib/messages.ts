@@ -10,6 +10,8 @@ type Details = {
   address: string;
   /** The guest's own booking page, from bookingLink(). Empty leaves the line out. */
   link: string;
+  /** True only when Hubtel has received the money; staff bookings stay pay-at-spa. */
+  paid?: boolean;
 };
 
 /** The guest's booking page: details, a change request, and feedback after the visit. */
@@ -24,6 +26,7 @@ const lines = (...parts: string[]) => parts.filter(Boolean).join("\n");
 const where = (address: string) => (address ? `Where: ${address}` : "");
 
 const yourBooking = (link: string) => (link ? `Your booking: ${link}` : "");
+const paymentReceived = (paid: boolean) => (paid ? "Payment received." : "");
 
 export function confirmationMessage(d: Details): string {
   return lines(
@@ -32,6 +35,7 @@ export function confirmationMessage(d: Details): string {
     `When: ${d.when}`,
     where(d.address),
     `Reference: ${d.reference}`,
+    paymentReceived(Boolean(d.paid)),
     yourBooking(d.link),
     "We look forward to welcoming you.",
   );
@@ -44,6 +48,7 @@ export function reminderMessage(d: Details): string {
     `When: ${d.when}`,
     where(d.address),
     `Reference: ${d.reference}`,
+    paymentReceived(Boolean(d.paid)),
     yourBooking(d.link),
     "If you can't make it, please let us know.",
   );
