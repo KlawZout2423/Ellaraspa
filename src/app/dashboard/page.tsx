@@ -211,24 +211,33 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                     {formatHour(hour)}
                   </span>
                   {isNow && <span className="ml-2 rounded bg-gold-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-gold-700 uppercase">Now</span>}
+                  {free === 0 && bookable && (
+                    <p className="mt-1 text-[11px] font-medium text-gold-700">Fully booked</p>
+                  )}
                 </div>
-                <div className="flex flex-1 flex-wrap gap-2.5">
+                <div
+                  className={
+                    inSlot.length > 0
+                      ? "grid flex-1 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]"
+                      : "flex flex-1 flex-wrap items-center gap-3"
+                  }
+                >
                   {inSlot.map((b) => (
                     <Link
                       key={b.id}
                       href={`/dashboard/bookings/${b.id}`}
-                      className="group relative min-w-56 flex-1 rounded-xl border border-cream-300 bg-white p-3.5 shadow-xs transition hover:-translate-y-0.5 hover:border-gold-400 hover:shadow-md sm:max-w-72"
+                      className="group relative flex flex-col justify-between rounded-xl border border-cream-300 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-gold-400 hover:shadow-md sm:px-5 sm:py-4"
                     >
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium text-forest-950 group-hover:text-forest-700">
                             {b.customer_name}
                           </p>
-                          <p className="truncate text-xs font-medium text-gold-700">
+                          <p className="mt-0.5 truncate text-xs font-medium text-gold-700">
                             {b.service_name}
                           </p>
                         </div>
-                        <div className="flex flex-col items-end gap-1">
+                        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                           <StatusBadge status={b.status} />
                           {b.payment_required && (
                             <PaymentBadge
@@ -238,8 +247,8 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                           )}
                         </div>
                       </div>
-                      <div className="mt-2.5 flex items-center justify-between border-t border-cream-100 pt-2 text-[11px] text-stone-500">
-                        <span className="inline-flex items-center gap-1 font-medium text-forest-800">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-cream-100 pt-2.5 text-xs text-stone-500">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-forest-800">
                           <span className="h-1.5 w-1.5 rounded-full bg-forest-600" />
                           {bedLabel(b.room, settings.capacity)}
                           {b.therapist ? (
@@ -248,17 +257,17 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                             <span className="font-normal text-stone-400">· No therapist</span>
                           )}
                         </span>
-                        <span className="font-medium text-forest-900">{formatMoney(Number(b.price), settings.currency)}</span>
+                        <span className="font-semibold text-forest-900">{formatMoney(Number(b.price), settings.currency)}</span>
                       </div>
                     </Link>
                   ))}
                   {free > 0 &&
                     (!bookable ? (
-                      inSlot.length === 0 && <span className="pt-2 text-xs text-stone-400">—</span>
+                      inSlot.length === 0 && <span className="pt-1 text-xs text-stone-400">—</span>
                     ) : (
                       <Link
                         href={`/dashboard/bookings/new?date=${date}&start=${encodeURIComponent(slotStart.toISOString())}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-forest-300 bg-forest-50/40 px-3.5 py-3 text-xs font-medium text-forest-700 transition hover:border-forest-600 hover:bg-forest-100"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-forest-300 bg-forest-50/40 px-4 py-3 text-xs font-medium text-forest-700 transition hover:border-forest-600 hover:bg-forest-100"
                       >
                         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-forest-200/60 font-bold text-forest-800">
                           +
@@ -266,11 +275,6 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                         <span>Book walk-in ({free} free)</span>
                       </Link>
                     ))}
-                  {free === 0 && bookable && (
-                    <span className="flex items-center rounded-lg bg-gold-100/60 px-2.5 py-1 text-xs font-semibold text-gold-800">
-                      Fully Booked
-                    </span>
-                  )}
                 </div>
               </div>
             );
