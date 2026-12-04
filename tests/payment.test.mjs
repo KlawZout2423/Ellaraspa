@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   PAYMENT_STATUSES,
+  canRetryPayment,
   callbackFields,
   callbackIsForBooking,
   classifyCallback,
@@ -9,10 +10,12 @@ import {
   checkoutDescription,
   checkoutIdFromResponse,
   checkoutUrlFromResponse,
+  decidePendingRecovery,
   isPayableAmount,
   paymentClientReference,
   paymentConfig,
   paymentEndpoints,
+  paymentFailureCode,
   paymentStateMessage,
 } from "../src/lib/payment.ts";
 
@@ -102,6 +105,23 @@ test("checkout descriptions are plain ASCII", () => {
   assert.ok(checkoutDescription("A".repeat(200)).length <= 90);
 });
 
+test("only untouched or failed attempts may start another checkout", () => {
+  assert.equal(canRetryPayment("none"), true);
+  assert.equal(canRetryPayment("failed"), true);
+  for (const status of ["pending", "paid", "expired", "refunded", "anomaly"]) {
+    assert.equal(canRetryPayment(status), false, `${status} must not start a new checkout`);
+  }
+});
+
+test("a thrown action becomes a stable payment failure code", () => {
+  assert.equal(paymentFailureCode(new Error("PAYMENT_START_FAILED")), "PAYMENT_START_FAILED");
+  assert.equal(paymentFailureCode(new Error("HUBTEL_NOT_CONFIGURED")), "HUBTEL_NOT_CONFIGURED");
+  assert.equal(paymentFailureCode("fetch failed"), "fetch failed");
+  assert.equal(paymentFailureCode(new Error("  ")), "PAYMENT_START_FAILED");
+  assert.equal(paymentFailureCode(undefined), "PAYMENT_START_FAILED");
+  assert.equal(paymentFailureCode({ code: "500" }), "PAYMENT_START_FAILED");
+});
+
 test("guest copy distinguishes pay-at-spa from every payment state", () => {
   for (const status of PAYMENT_STATUSES) {
     const message = paymentStateMessage(status, true);
@@ -111,6 +131,10 @@ test("guest copy distinguishes pay-at-spa from every payment state", () => {
     paymentStateMessage("none", false),
     "Payment is taken at the spa after your treatment.",
   );
+  assert.match(paymentStateMessage("none", true), /hasn't been started/i);
+  assert.match(paymentStateMessage("none", true), /pay now/i);
+  assert.match(paymentStateMessage("failed", true), /try again/i);
+  assert.match(paymentStateMessage("expired", true), /book again/i);
   assert.match(paymentStateMessage("anomaly", true), /don't pay again/i);
 });
 
@@ -131,4 +155,31 @@ test("configuration reads the owner's variable names and builds Hubtel URLs", ()
   assert.equal(urls.refund("ord"), "https://refund-api.hubtel.com/refund/11684/order/ord");
   assert.equal(urls.callback, "https://www.myelaraspa.com/api/payments/hubtel/callback");
   assert.equal(urls.returnUrl("EL-1"), "https://www.myelaraspa.com/book/EL-1?payment=returned");
+});
+
+test("status-first pending recovery settles paid, retries unpaid/404, resumes live URL, and refuses when unreachable", () => {
+  assert.deepEqual(
+    decidePendingRecovery({ result: "paid", notFound: false, reachable: true, checkoutUrl: null }),
+    { action: "settle_paid" },
+  );
+  assert.deepEqual(
+    decidePendingRecovery({ result: "failed", notFound: false, reachable: true, checkoutUrl: "https://pay.hubtel.com/1" }),
+    { action: "retry_new" },
+  );
+  assert.deepEqual(
+    decidePendingRecovery({ result: "unknown", notFound: true, reachable: true, checkoutUrl: null }),
+    { action: "retry_new" },
+  );
+  assert.deepEqual(
+    decidePendingRecovery({ result: "unknown", notFound: false, reachable: true, checkoutUrl: "https://pay.hubtel.com/1" }),
+    { action: "resume_url", checkoutUrl: "https://pay.hubtel.com/1" },
+  );
+  assert.deepEqual(
+    decidePendingRecovery({ result: "unknown", notFound: false, reachable: false, checkoutUrl: "https://pay.hubtel.com/1" }),
+    { action: "refuse" },
+  );
+  assert.deepEqual(
+    decidePendingRecovery({ result: "unknown", notFound: false, reachable: true, checkoutUrl: null }),
+    { action: "refuse" },
+  );
 });

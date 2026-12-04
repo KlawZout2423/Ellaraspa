@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import {
   BarChart3,
   BookOpen,
+  Building2,
   Calendar,
   CalendarPlus,
   Contact,
@@ -15,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import type { StaffRole } from "@/lib/types";
+import { useBookingAlerts } from "./booking-alerts";
 
 type NavItem = {
   href: string;
@@ -51,14 +54,35 @@ const GROUPS: NavGroup[] = [
       { href: "/dashboard/reports", label: "Reports & Revenue", icon: BarChart3, ownerOnly: true },
       { href: "/dashboard/services", label: "Services & Prices", icon: Sparkles, ownerOnly: true },
       { href: "/dashboard/packages", label: "Packages", icon: Gift, ownerOnly: true },
+      { href: "/dashboard/corporate", label: "Corporate Offers", icon: Building2, ownerOnly: true },
       { href: "/dashboard/staff", label: "Staff & Team", icon: Users, ownerOnly: true },
       { href: "/dashboard/settings", label: "Spa Settings", icon: Settings, ownerOnly: true },
     ],
   },
 ];
 
+/** New paid bookings are cleared once staff actually open the bookings list. */
+function UnreadBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  const label = `${count} unread new ${count === 1 ? "booking" : "bookings"}`;
+  return (
+    <span
+      aria-label={label}
+      title={label}
+      className="ml-1 rounded-full bg-gold-500 px-1.5 py-0.5 text-[10px] leading-none font-bold text-forest-950"
+    >
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
+
 export function DashboardNav({ role }: { role: StaffRole }) {
   const pathname = usePathname();
+  const { unreadCount, markAllRead } = useBookingAlerts();
+
+  useEffect(() => {
+    if (pathname.startsWith("/dashboard/bookings")) markAllRead();
+  }, [markAllRead, pathname]);
 
   const allItems = GROUPS.flatMap((g) => g.items).filter(
     (item) => role === "owner" || !item.ownerOnly,
@@ -89,6 +113,7 @@ export function DashboardNav({ role }: { role: StaffRole }) {
             >
               <Icon className="h-4 w-4" />
               {label}
+              {href === "/dashboard/bookings" && <UnreadBadge count={unreadCount} />}
             </Link>
           );
         })}
@@ -131,10 +156,14 @@ export function DashboardNav({ role }: { role: StaffRole }) {
                         />
                         {label}
                       </span>
-                      {highlight && (
-                        <span className="rounded bg-gold-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-gold-300">
-                          New
-                        </span>
+                      {href === "/dashboard/bookings" ? (
+                        <UnreadBadge count={unreadCount} />
+                      ) : (
+                        highlight && (
+                          <span className="rounded bg-gold-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-gold-300">
+                            New
+                          </span>
+                        )
                       )}
                     </Link>
                   );

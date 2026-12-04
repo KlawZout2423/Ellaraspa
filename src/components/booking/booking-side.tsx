@@ -11,6 +11,7 @@ export function BookingSide({
   currency,
   day,
   time,
+  discountedPrice,
   phones,
   onChange,
 }: {
@@ -18,6 +19,7 @@ export function BookingSide({
   currency: string;
   day?: string;
   time?: string;
+  discountedPrice?: number;
   phones: string[];
   onChange: () => void;
 }) {
@@ -36,7 +38,15 @@ export function BookingSide({
         <p className="mt-2 font-display text-5xl leading-none font-light">{service ? service.name : BRAND.promise}</p>
         {service ? (
           <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-cream-200">
-            60 minutes · {formatPrice(service.price, currency)}
+            60 minutes ·{" "}
+            {discountedPrice !== undefined ? (
+              <>
+                <span className="line-through opacity-65">{formatPrice(service.price, currency)}</span>{" "}
+                <strong className="font-semibold text-gold-300">{formatPrice(discountedPrice, currency)}</strong>
+              </>
+            ) : (
+              formatPrice(service.price, currency)
+            )}
             <button type="button" onClick={onChange} className="min-h-8 text-gold-300 underline">
               Change
             </button>

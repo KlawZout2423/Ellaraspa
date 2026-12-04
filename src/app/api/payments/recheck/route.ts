@@ -1,4 +1,4 @@
-import { getPaymentStatus } from "@/lib/booking-actions";
+import { expireStalePayments, getPaymentStatus } from "@/lib/booking-actions";
 import { STATUS_CHECK_AFTER_MINUTES } from "@/lib/payment";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -16,6 +16,8 @@ export async function GET(request: Request) {
   }
 
   try {
+    // Release abandoned holds before checking the ones Hubtel may still settle.
+    await expireStalePayments();
     const admin = createAdminClient();
     const cutoff = new Date(Date.now() - STATUS_CHECK_AFTER_MINUTES * 60_000).toISOString();
     const { data, error } = await admin

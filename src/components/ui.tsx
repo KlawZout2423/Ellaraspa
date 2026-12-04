@@ -1,4 +1,4 @@
-import { PAYMENT_LABEL, PAYMENT_STYLE, STATUS_LABEL, STATUS_STYLE } from "@/lib/format";
+import { paymentLabel, paymentStyle, STATUS_LABEL, STATUS_STYLE } from "@/lib/format";
 import type { PaymentStatus } from "@/lib/payment";
 import type { BookingStatus } from "@/lib/types";
 
@@ -43,12 +43,18 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
   );
 }
 
-export function PaymentBadge({ status }: { status: PaymentStatus }) {
+export function PaymentBadge({
+  status,
+  paymentRequired = false,
+}: {
+  status: PaymentStatus;
+  paymentRequired?: boolean;
+}) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ring-1 ring-inset ${PAYMENT_STYLE[status]}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ring-1 ring-inset ${paymentStyle(status, paymentRequired)}`}
     >
-      {PAYMENT_LABEL[status]}
+      {paymentLabel(status, paymentRequired)}
     </span>
   );
 }

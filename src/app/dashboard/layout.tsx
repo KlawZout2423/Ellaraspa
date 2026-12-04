@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { requireStaff } from "@/lib/auth";
 import { logout } from "../login/actions";
+import { AlertsPanel } from "./alerts-panel";
+import { SoundToggle } from "./booking-alerts";
 import { DashboardNav } from "./nav";
 
 export const metadata: Metadata = {
@@ -17,23 +19,38 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
       <aside
         style={{ viewTransitionName: "dash-sidebar" }}
         className="bg-forest-950 text-cream-100 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
-        <div className="flex items-center justify-between px-5 pt-5 pb-3 lg:pb-6">
-          <Link href="/dashboard">
-            <Logo light />
-          </Link>
-          <form action={logout} className="lg:hidden">
-            <button type="submit" className="text-xs text-cream-300/80 hover:text-gold-300">
-              Sign out
-            </button>
-          </form>
-        </div>
-        <div className="px-3 pb-3 lg:flex-1">
-          <Suspense fallback={<div className="h-9" />}>
-            <StaffNav />
-          </Suspense>
-        </div>
-        <Suspense fallback={null}>
-          <StaffFooter />
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-between px-5 pt-5 pb-3 lg:pb-6">
+              <Link href="/dashboard">
+                <Logo light />
+              </Link>
+            </div>
+          }
+        >
+          <AlertsPanel>
+            <div className="flex items-center justify-between px-5 pt-5 pb-3 lg:pb-6">
+              <Link href="/dashboard">
+                <Logo light />
+              </Link>
+              <div className="flex items-center gap-1 lg:hidden">
+                <SoundToggle />
+                <form action={logout}>
+                  <button type="submit" className="text-xs text-cream-300/80 hover:text-gold-300">
+                    Sign out
+                  </button>
+                </form>
+              </div>
+            </div>
+            <div className="px-3 pb-3 lg:flex-1">
+              <Suspense fallback={<div className="h-9" />}>
+                <StaffNav />
+              </Suspense>
+            </div>
+            <Suspense fallback={null}>
+              <StaffFooter />
+            </Suspense>
+          </AlertsPanel>
         </Suspense>
       </aside>
       <div className="min-w-0 flex-1">{children}</div>
@@ -82,14 +99,17 @@ async function StaffFooter() {
         >
           View site ↗
         </Link>
-        <form action={logout}>
-          <button
-            type="submit"
-            className="cursor-pointer text-cream-300/70 hover:text-red-300"
-          >
-            Sign out
-          </button>
-        </form>
+        <div className="flex items-center gap-1">
+          <SoundToggle />
+          <form action={logout}>
+            <button
+              type="submit"
+              className="cursor-pointer text-cream-300/70 hover:text-red-300"
+            >
+              Sign out
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

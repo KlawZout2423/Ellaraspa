@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Reveal } from "@/components/motion";
 import { PageHeader, PanelSkeleton, PaymentBadge, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
+import { expireStalePayments } from "@/lib/booking-actions";
 import { getSettings } from "@/lib/data";
 import { whatsappHref } from "@/lib/contact";
 import { bedLabel, formatMoney, therapistLabel } from "@/lib/format";
@@ -41,6 +42,8 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
+  // Keep the badge honest: abandoned online holds expire before staff act on them.
+  await expireStalePayments();
   const supabase = await createClient();
   const [{ data }, { data: requestData }, { data: therapistData }, { data: feedbackData }, settings] = await Promise.all([
     supabase
@@ -101,7 +104,7 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={booking.status} />
-            <PaymentBadge status={paymentStatus} />
+            <PaymentBadge status={paymentStatus} paymentRequired={Boolean(booking.payment_required)} />
             <span className="font-mono">{booking.reference}</span>
             <span>· booked {booking.source === "online" ? "online" : "by staff"}</span>
           </span>
@@ -130,6 +133,12 @@ async function BookingDetail({ params }: Pick<PageProps<"/dashboard/bookings/[id
             }
           />
           <Item label="Price" value={formatMoney(Number(booking.price), settings.currency)} />
+          {booking.corporate_code && Number(booking.discount_amount ?? 0) > 0 && (
+            <Item
+              label="Corporate discount"
+              value={`${booking.corporate_company ? `${booking.corporate_company} (${booking.corporate_code})` : booking.corporate_code} · −${formatMoney(Number(booking.discount_amount), settings.currency)} (from ${formatMoney(Number(booking.original_price ?? booking.price), settings.currency)})`}
+            />
+          )}
           <Item
             label="Phone"
             value={

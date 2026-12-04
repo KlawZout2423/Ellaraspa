@@ -74,6 +74,11 @@ export type Booking = {
   /** Embedded with `therapist:therapists(full_name, active)` when a query asks for it. */
   therapist?: { full_name: string; active: boolean } | null;
   source: "online" | "staff";
+  original_price?: number | null;
+  discount_amount?: number | null;
+  corporate_offer_id?: string | null;
+  corporate_code?: string | null;
+  corporate_company?: string | null;
   payment_required?: boolean;
   payment_status?: import("./payment").PaymentStatus;
   payment_transaction_id?: string | null;
@@ -120,3 +125,29 @@ export type Profile = {
 export type Slot = { start: string; remaining: number };
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
+
+export type CorporateDiscountType = "percent" | "fixed";
+
+export type CorporateOffer = {
+  id: string;
+  company_name: string;
+  code: string;
+  discount_type: CorporateDiscountType;
+  discount_value: number;
+  max_redemptions: number | null;
+  expires_at: string | null;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CorporateDiscountPreview = {
+  offer_id: string;
+  code: string;
+  company_name: string;
+  discount_type: CorporateDiscountType;
+  discount_value: number;
+  original_price: number;
+  discount_amount: number;
+  final_price: number;
+};

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { Check, Loader2 } from "lucide-react";
-import { createPublicBooking, startBookingPayment } from "@/lib/booking-actions";
+import { createPublicBooking, previewCorporateDiscount, startBookingPayment } from "@/lib/booking-actions";
 import { dayOptions, hasFreeTimes } from "@/lib/booking-days";
 import { canConfirm, confirmHint, startingStep, usableStep, type Step } from "@/lib/booking-steps";
 import { isPlaceholderService } from "@/lib/brand";
@@ -12,7 +12,7 @@ import { serviceImage } from "@/lib/service-images";
 import { HOUSE_RULES } from "@/lib/terms";
 import { addDays, formatDate, formatTime } from "@/lib/time";
 import { menuItems } from "@/lib/menu";
-import type { Package, Service } from "@/lib/types";
+import type { CorporateDiscountPreview, Package, Service } from "@/lib/types";
 import { DetailSheet, PackageMark } from "@/components/detail-sheet";
 import { BookingSide } from "./booking-side";
 import { CallCard, HelpPill } from "./call-buttons";
@@ -49,6 +49,10 @@ export function BookingWizard(props: Props) {
   const [date, setDate] = useState(today);
   const { slots, openSlots, loading, error: slotError, startAt, setStartAt, reload } = useAvailability(date);
   const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "" });
+  const [corporateInput, setCorporateInput] = useState("");
+  const [appliedDiscount, setAppliedDiscount] = useState<CorporateDiscountPreview | null>(null);
+  const [discountError, setDiscountError] = useState("");
+  const [applyingDiscount, startApplyingDiscount] = useTransition();
   const [agreed, setAgreed] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -117,7 +121,32 @@ export function BookingWizard(props: Props) {
     }
     setSoon("");
     setServiceId(s.id);
+    setAppliedDiscount(null);
+    setDiscountError("");
     go(2);
+  }
+
+  function applyCorporateCode() {
+    if (!serviceId) return;
+    setDiscountError("");
+    startApplyingDiscount(async () => {
+      try {
+        const res = await previewCorporateDiscount({
+          serviceId,
+          code: corporateInput,
+          phone: form.phone,
+        });
+        if (!res.ok) {
+          setAppliedDiscount(null);
+          setDiscountError(res.error);
+          return;
+        }
+        setCorporateInput(res.preview.code);
+        setAppliedDiscount(res.preview);
+      } catch {
+        setDiscountError("Couldn't check that code right now. Please try again.");
+      }
+    });
   }
 
   function chooseToday() {
@@ -139,13 +168,26 @@ export function BookingWizard(props: Props) {
   }
 
   async function pay(reference: string) {
-    const result = await startBookingPayment(reference);
+    let result: Awaited<ReturnType<typeof startBookingPayment>>;
+    try {
+      result = await startBookingPayment(reference);
+    } catch {
+      // A crashed action still leaves the booking saved; keep the retry path visible.
+      setPaymentReference(reference);
+      setNotice(
+        `${friendlyError({ message: "PAYMENT_START_FAILED" })} Your booking reference is ${reference}. You can try paying again below.`
+      );
+      return;
+    }
     if (result.ok && result.checkoutUrl) {
       const checkoutUrl = result.checkoutUrl;
       // Back from checkout must not reopen a filled-in form.
       window.history.replaceState({ ...window.history.state, booking: firstStep.current }, "");
       setStep(firstStep.current);
       setForm({ name: "", phone: "", email: "", notes: "" });
+      setCorporateInput("");
+      setAppliedDiscount(null);
+      setDiscountError("");
       setAgreed(false);
       setStartAt("");
       window.location.assign(checkoutUrl);
@@ -163,17 +205,27 @@ export function BookingWizard(props: Props) {
     if (paymentReference) return;
     setNotice("");
     startSubmitting(async () => {
-      const res = await createPublicBooking({ serviceId, startAt, ...form, acceptedTerms: true });
-      if (res.ok) {
-        await pay(res.reference);
-        return;
-      }
-      setNotice(res.error);
-      if (res.error === UNAVAILABLE) {
-        go(1);
-      } else if (res.slotTaken) {
-        reload();
-        go(2);
+      try {
+        const res = await createPublicBooking({
+          serviceId,
+          startAt,
+          ...form,
+          corporateCode: appliedDiscount?.code ?? "",
+          acceptedTerms: true,
+        });
+        if (res.ok) {
+          await pay(res.reference);
+          return;
+        }
+        setNotice(res.error);
+        if (res.error === UNAVAILABLE) {
+          go(1);
+        } else if (res.slotTaken) {
+          reload();
+          go(2);
+        }
+      } catch {
+        setNotice("Something went wrong while booking. Please check your connection and try again.");
       }
     });
   }
@@ -197,6 +249,7 @@ export function BookingWizard(props: Props) {
         currency={currency}
         day={shown >= 2 && service ? dayLabel : undefined}
         time={shown === 3 && startAt ? formatTime(startAt, timezone) : undefined}
+        discountedPrice={shown === 3 && appliedDiscount ? appliedDiscount.final_price : undefined}
         phones={phones}
         onChange={() => go(1)}
       />
@@ -495,6 +548,72 @@ export function BookingWizard(props: Props) {
                 </div>
               </div>
             </details>
+
+            <section className="rounded-2xl border border-cream-200 bg-white p-4">
+              <label className="label" htmlFor="corporate-code">
+                Corporate Discount Code (optional)
+              </label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  id="corporate-code"
+                  className="field font-mono uppercase"
+                  placeholder="Enter company code"
+                  maxLength={32}
+                  value={corporateInput}
+                  onChange={(e) => {
+                    setCorporateInput(e.target.value.toUpperCase());
+                    if (appliedDiscount) setAppliedDiscount(null);
+                    if (discountError) setDiscountError("");
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn-outline shrink-0"
+                  disabled={applyingDiscount || submitting || !corporateInput.trim()}
+                  onClick={applyCorporateCode}
+                >
+                  {applyingDiscount && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  Apply
+                </button>
+              </div>
+              {discountError && (
+                <p role="alert" className="mt-2 text-sm text-red-700">
+                  {discountError}
+                </p>
+              )}
+              {appliedDiscount && (
+                <div className="mt-3 space-y-1.5 rounded-xl bg-forest-50 p-3 text-sm text-forest-900 ring-1 ring-forest-200">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium">
+                      {appliedDiscount.company_name} ({appliedDiscount.code})
+                    </span>
+                    <button
+                      type="button"
+                      className="text-xs text-stone-600 underline hover:text-forest-900"
+                      onClick={() => {
+                        setCorporateInput("");
+                        setAppliedDiscount(null);
+                        setDiscountError("");
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="flex justify-between text-stone-600">
+                    <span>Treatment price</span>
+                    <span>{formatPrice(appliedDiscount.original_price, currency)}</span>
+                  </div>
+                  <div className="flex justify-between text-forest-800">
+                    <span>Corporate discount</span>
+                    <span>−{formatPrice(appliedDiscount.discount_amount, currency)}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-forest-200 pt-1.5 font-semibold text-forest-950">
+                    <span>New total</span>
+                    <span>{formatPrice(appliedDiscount.final_price, currency)}</span>
+                  </div>
+                </div>
+              )}
+            </section>
 
             <section className="rounded-2xl border border-gold-300 bg-cream-100 p-4">
               <h2 className="font-display text-2xl text-forest-900">Before you book</h2>

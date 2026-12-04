@@ -2,6 +2,7 @@
 
 export const PAYMENT_WINDOW_MINUTES = 15;
 export const STATUS_CHECK_AFTER_MINUTES = 5;
+export const HUBTEL_TIMEOUT_MS = 12_000;
 
 export const PAYMENT_STATUSES = [
   "none",
@@ -14,6 +15,18 @@ export const PAYMENT_STATUSES = [
 ] as const;
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/** A checkout may only start from a state where no attempt is still live. */
+export function canRetryPayment(status: PaymentStatus): boolean {
+  return status === "none" || status === "failed";
+}
+
+/** A thrown action must still produce a stable, friendly error code. */
+export function paymentFailureCode(error: unknown): string {
+  if (error instanceof Error && error.message.trim()) return error.message.trim();
+  if (typeof error === "string" && error.trim()) return error.trim();
+  return "PAYMENT_START_FAILED";
+}
 
 export type PaymentConfig = {
   apiId: string;
@@ -153,8 +166,10 @@ export function checkoutDescription(serviceName: string): string {
 
 /** Short, actionable guest copy for every payment state. */
 export function paymentStateMessage(status: PaymentStatus, paymentRequired: boolean): string {
-  if (!paymentRequired || status === "none") return "Payment is taken at the spa after your treatment.";
+  if (!paymentRequired) return "Payment is taken at the spa after your treatment.";
   switch (status) {
+    case "none":
+      return "Payment hasn't been started yet. Please pay now to confirm your booking.";
     case "pending":
       return "Payment is being confirmed. Please keep this page open for a moment.";
     case "paid":
@@ -191,4 +206,31 @@ export function classifyStatus(payload: CallbackPayload): CallbackResult {
   if (code === "0000" && (status === "PAID" || status === "SUCCESS")) return "paid";
   if (status === "UNPAID" || code === "2001") return "failed";
   return "unknown";
+}
+
+export type PendingRecoveryAction =
+  | { action: "settle_paid" }
+  | { action: "retry_new" }
+  | { action: "resume_url"; checkoutUrl: string }
+  | { action: "refuse" };
+
+/**
+ * Status-first recovery when a booking is stuck in `pending`:
+ * - paid -> settle as paid
+ * - failed or 404 (notFound) -> settle old attempt as failed, then start a new reference
+ * - reachable pending with a stored checkout URL -> resume that same checkout URL
+ * - unreachable / Hubtel error -> refuse to create a new reference
+ */
+export function decidePendingRecovery(input: {
+  result: CallbackResult;
+  notFound: boolean;
+  reachable: boolean;
+  checkoutUrl: string | null;
+}): PendingRecoveryAction {
+  if (input.result === "paid") return { action: "settle_paid" };
+  if (input.result === "failed" || (input.reachable && input.notFound)) return { action: "retry_new" };
+  if (input.reachable && input.checkoutUrl) {
+    return { action: "resume_url", checkoutUrl: input.checkoutUrl };
+  }
+  return { action: "refuse" };
 }

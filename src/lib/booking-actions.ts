@@ -8,17 +8,19 @@ import { BRAND, isPlaceholderService } from "./brand";
 import { friendlyError } from "./format";
 import { fetchHubtelStatus, startHubtelCheckout } from "./payment-gateway";
 import {
+  canRetryPayment,
+  decidePendingRecovery,
   isPayableAmount,
   paymentClientReference,
   paymentConfig,
+  paymentFailureCode,
   paymentStateMessage,
-  STATUS_CHECK_AFTER_MINUTES,
   type PaymentStatus,
 } from "./payment";
 import { createAdminClient, createClient, createPublicClient } from "./supabase/server";
 import { TERMS_VERSION } from "./terms";
 import { isDateString } from "./time";
-import type { Slot } from "./types";
+import type { CorporateDiscountPreview, Slot } from "./types";
 
 type SlotRow = { slot_start: string; remaining: number };
 
@@ -96,6 +98,7 @@ async function create(input: BookingInput | PublicBookingInput, asStaff: boolean
     p_customer_email: v.email || null,
     p_notes: v.notes || null,
     p_terms_version: asStaff ? null : TERMS_VERSION,
+    p_corporate_code: v.corporateCode ? v.corporateCode.trim().toUpperCase() : null,
   });
   if (error) {
     return {
@@ -119,6 +122,30 @@ export async function createPublicBooking(input: PublicBookingInput): Promise<Bo
 export async function createStaffBooking(input: BookingInput): Promise<BookingResult> {
   if (!(await getStaff())) return { ok: false, error: "Please sign in again." };
   return create(input, true);
+}
+
+export type CorporatePreviewResult =
+  | { ok: true; preview: CorporateDiscountPreview }
+  | { ok: false; error: string };
+
+/** Server-side corporate discount preview; `create_booking` recalculates under a row lock. */
+export async function previewCorporateDiscount(input: {
+  serviceId: string;
+  code: string;
+  phone?: string;
+}): Promise<CorporatePreviewResult> {
+  const code = input.code.trim().toUpperCase();
+  if (!code) return { ok: false, error: friendlyError({ message: "DISCOUNT_CODE_REQUIRED" }) };
+  if (isPlaceholderService(input.serviceId)) {
+    return { ok: false, error: friendlyError({ message: "SERVICE_UNAVAILABLE" }) };
+  }
+  const { data, error } = await createPublicClient().rpc("preview_corporate_discount", {
+    p_service_id: input.serviceId,
+    p_code: code,
+    p_customer_phone: input.phone?.trim() || null,
+  });
+  if (error) return { ok: false, error: friendlyError(error) };
+  return { ok: true, preview: data as CorporateDiscountPreview };
 }
 
 // ---------------------------------------------------------------------------
@@ -148,6 +175,7 @@ type PaymentRow = {
   payment_required: boolean;
   payment_status: PaymentStatus;
   payment_client_reference: string | null;
+  payment_checkout_url: string | null;
   payment_amount: number | string | null;
   payment_initiated_at: string | null;
   payment_attempts: number;
@@ -161,7 +189,7 @@ async function readPaymentRow(reference: string, admin: SupabaseAdmin): Promise<
   const { data } = await admin
     .from("bookings")
     .select(
-      "reference, service_name, price, customer_email, payment_required, payment_status, payment_client_reference, payment_amount, payment_initiated_at, payment_attempts, status, start_at",
+      "reference, service_name, price, customer_email, payment_required, payment_status, payment_client_reference, payment_checkout_url, payment_amount, payment_initiated_at, payment_attempts, status, start_at",
     )
     .eq("reference", reference.trim().toUpperCase())
     .maybeSingle();
@@ -185,59 +213,140 @@ export async function startBookingPayment(reference: string): Promise<PaymentAct
     return paymentFailure("HUBTEL_NOT_CONFIGURED");
   }
 
-  const admin = createAdminClient();
-  const row = await readPaymentRow(reference, admin);
-  if (!row) return paymentFailure("PAYMENT_NOT_FOUND");
-  if (!row.payment_required || row.status === "cancelled") {
-    return paymentFailure("PAYMENT_NOT_AVAILABLE", row);
-  }
-  if (row.status !== "confirmed" || new Date(row.start_at).getTime() <= Date.now()) {
-    return paymentFailure("PAYMENT_WINDOW_CLOSED", row);
-  }
-  if (!["none", "failed", "expired"].includes(row.payment_status)) {
-    return paymentFailure("PAYMENT_ALREADY_STARTED", row);
-  }
-
-  const amount = Number(row.price);
-  if (!isPayableAmount(amount)) return paymentFailure("PAYMENT_PRICE_INVALID", row);
-
-  const clientReference = paymentClientReference(row.reference, Number(row.payment_attempts) + 1);
-  const { data, error } = await admin.rpc("begin_booking_payment", {
-    p_reference: row.reference,
-    p_client_reference: clientReference,
-    p_amount: amount,
-  });
-  if (error) return paymentFailure(error, row);
-  const begun = data as { client_reference: string; service_name?: string };
-
+  let row: PaymentRow | null = null;
   try {
-    const checkout = await startHubtelCheckout({
-      reference: row.reference,
-      serviceName: begun.service_name || row.service_name,
-      amount,
-      clientReference: begun.client_reference,
-    });
-    if (checkout.checkoutId) {
-      await admin.rpc("record_booking_checkout", {
-        p_client_reference: begun.client_reference,
-        p_checkout_id: checkout.checkoutId,
-      });
+    const admin = createAdminClient();
+    row = await readPaymentRow(reference, admin);
+    if (!row) return paymentFailure("PAYMENT_NOT_FOUND");
+    if (!row.payment_required) return paymentFailure("PAYMENT_NOT_AVAILABLE", row);
+    if (
+      row.status !== "confirmed" ||
+      row.payment_status === "expired" ||
+      new Date(row.start_at).getTime() <= Date.now()
+    ) {
+      return paymentFailure("PAYMENT_WINDOW_CLOSED", row);
     }
-    return {
-      ok: true,
-      status: "pending",
-      paymentRequired: true,
-      message: paymentStateMessage("pending", true),
-      checkoutUrl: checkout.checkoutUrl,
-    };
-  } catch (err) {
-    // A failed checkout must not leave a pending hold the guest cannot retry.
-    await admin.rpc("settle_booking_payment", {
-      p_client_reference: begun.client_reference,
-      p_result: "failed",
+    if (row.payment_status === "pending") {
+      if (!row.payment_client_reference) {
+        return paymentFailure("PAYMENT_ALREADY_STARTED", row);
+      }
+      let checked;
+      try {
+        checked = await fetchHubtelStatus(row.payment_client_reference);
+      } catch {
+        return paymentFailure("PAYMENT_ALREADY_STARTED", row);
+      }
+      const decision = decidePendingRecovery({
+        result: checked.result,
+        notFound: checked.notFound,
+        reachable: checked.reachable,
+        checkoutUrl: row.payment_checkout_url,
+      });
+      if (decision.action === "settle_paid") {
+        const paidAmount = isPayableAmount(checked.fields.amount)
+          ? checked.fields.amount
+          : Number(row.payment_amount ?? row.price);
+        await admin.rpc("settle_booking_payment", {
+          p_client_reference: row.payment_client_reference,
+          p_result: "paid",
+          p_transaction_id: checked.fields.transactionId || null,
+          p_order_id: checked.fields.orderId || null,
+          p_checkout_id: checked.fields.checkoutId || null,
+          p_amount: paidAmount,
+        });
+        row = (await readPaymentRow(reference, admin)) ?? row;
+        revalidatePath(`/book/${row.reference}`);
+        revalidatePath("/dashboard", "layout");
+        return {
+          ok: true,
+          status: row.payment_status,
+          paymentRequired: true,
+          message: paymentStateMessage(row.payment_status, true),
+        };
+      }
+      if (decision.action === "resume_url") {
+        return {
+          ok: true,
+          status: "pending",
+          paymentRequired: true,
+          message: paymentStateMessage("pending", true),
+          checkoutUrl: decision.checkoutUrl,
+        };
+      }
+      if (decision.action === "refuse") {
+        return paymentFailure("PAYMENT_ALREADY_STARTED", row);
+      }
+      // Confirmed unpaid or 404 (never created): settle old attempt as failed before retrying.
+      const { error: settleOldError } = await admin.rpc("settle_booking_payment", {
+        p_client_reference: row.payment_client_reference,
+        p_result: "failed",
+      });
+      if (settleOldError) {
+        return paymentFailure("PAYMENT_ALREADY_STARTED", row);
+      }
+      row = (await readPaymentRow(reference, admin)) ?? row;
+    }
+
+    if (!canRetryPayment(row.payment_status)) {
+      return paymentFailure("PAYMENT_ALREADY_STARTED", row);
+    }
+
+    const amount = Number(row.price);
+    if (!isPayableAmount(amount)) return paymentFailure("PAYMENT_PRICE_INVALID", row);
+
+    const clientReference = paymentClientReference(row.reference, Number(row.payment_attempts) + 1);
+    const { data, error } = await admin.rpc("begin_booking_payment", {
+      p_reference: row.reference,
+      p_client_reference: clientReference,
+      p_amount: amount,
     });
-    const code = err instanceof Error ? err.message : "";
-    return paymentFailure(code || "PAYMENT_START_FAILED", row);
+    if (error) return paymentFailure(error, row);
+    const begun = data as { client_reference: string; service_name?: string };
+
+    try {
+      const checkout = await startHubtelCheckout({
+        reference: row.reference,
+        serviceName: begun.service_name || row.service_name,
+        amount,
+        clientReference: begun.client_reference,
+      });
+      if (checkout.checkoutId || checkout.checkoutUrl) {
+        const { data: recorded, error: recordError } = await admin.rpc("record_booking_checkout", {
+          p_client_reference: begun.client_reference,
+          p_checkout_id: checkout.checkoutId || "",
+          p_checkout_url: checkout.checkoutUrl,
+        });
+        if (recordError || recorded !== true) {
+          console.warn(
+            "Could not store Hubtel checkout:",
+            recordError?.message ?? "no matching pending row",
+          );
+        }
+      }
+      return {
+        ok: true,
+        status: "pending",
+        paymentRequired: true,
+        message: paymentStateMessage("pending", true),
+        checkoutUrl: checkout.checkoutUrl,
+      };
+    } catch (err) {
+      // A failed checkout must not leave a pending hold the guest cannot retry.
+      const { error: settleError } = await admin.rpc("settle_booking_payment", {
+        p_client_reference: begun.client_reference,
+        p_result: "failed",
+      });
+      if (settleError) {
+        console.error("Could not settle failed checkout:", settleError.message, {
+          reference: row.reference,
+        });
+      }
+      return paymentFailure(paymentFailureCode(err), row);
+    }
+  } catch (err) {
+    // Admin client, lookup, or unexpected server failure: never reject the action.
+    console.error("Payment start failed:", err instanceof Error ? err.message : "unknown", { reference });
+    return paymentFailure(paymentFailureCode(err), row);
   }
 }
 
@@ -256,28 +365,34 @@ export async function getPaymentStatus(reference: string): Promise<PaymentAction
     };
   }
 
-  const old =
-    row.payment_status === "pending" &&
-    row.payment_client_reference &&
-    row.payment_initiated_at &&
-    Date.now() - new Date(row.payment_initiated_at).getTime() > STATUS_CHECK_AFTER_MINUTES * 60_000;
+  const canCheckPending =
+    row.payment_status === "pending" && Boolean(row.payment_client_reference);
 
-  if (old && row.payment_client_reference) {
+  if (canCheckPending && row.payment_client_reference) {
     const before = row.payment_status;
     try {
       const checked = await fetchHubtelStatus(row.payment_client_reference);
-      if (checked.result !== "unknown") {
+      const settledResult =
+        checked.result !== "unknown"
+          ? checked.result
+          : checked.reachable && checked.notFound
+            ? "failed"
+            : null;
+      if (settledResult) {
         const amount = isPayableAmount(checked.fields.amount)
           ? checked.fields.amount
           : Number(row.payment_amount ?? row.price);
-        await admin.rpc("settle_booking_payment", {
+        const { error: settleError } = await admin.rpc("settle_booking_payment", {
           p_client_reference: row.payment_client_reference,
-          p_result: checked.result,
+          p_result: settledResult,
           p_transaction_id: checked.fields.transactionId || null,
           p_order_id: checked.fields.orderId || null,
           p_checkout_id: checked.fields.checkoutId || null,
           p_amount: amount,
         });
+        if (settleError) {
+          console.warn("Payment status settlement failed:", settleError.message);
+        }
       }
     } catch (err) {
       console.warn("Payment status check skipped:", err instanceof Error ? err.message : "unknown");

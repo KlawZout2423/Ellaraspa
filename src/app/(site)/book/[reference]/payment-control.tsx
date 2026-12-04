@@ -21,29 +21,42 @@ export function PaymentControl({ reference, status, showCheck }: Props) {
 
   function checkStatus() {
     startBusy(async () => {
-      const result = await getPaymentStatus(reference);
-      if (!result.ok) {
-        setNotice(result.error);
-        return;
+      try {
+        const result = await getPaymentStatus(reference);
+        if (!result.ok) {
+          setNotice(result.error);
+          return;
+        }
+        setNotice(result.message);
+        if (result.status !== status) router.refresh();
+      } catch {
+        setNotice("Couldn't check the payment status. Please try again in a moment.");
       }
-      setNotice(result.message);
-      if (result.status !== status) router.refresh();
     });
   }
 
   function pay() {
     startBusy(async () => {
-      const result = await startBookingPayment(reference);
-      if (!result.ok) {
-        setNotice(result.error);
-        return;
-      }
-      const checkoutUrl = result.checkoutUrl;
-      if (!checkoutUrl) {
+      try {
+        const result = await startBookingPayment(reference);
+        if (!result.ok) {
+          setNotice(result.error);
+          return;
+        }
+        if (result.status === "paid") {
+          setNotice(result.message);
+          router.refresh();
+          return;
+        }
+        const checkoutUrl = result.checkoutUrl;
+        if (!checkoutUrl) {
+          setNotice(friendlyError({ message: "PAYMENT_START_FAILED" }));
+          return;
+        }
+        window.location.assign(checkoutUrl);
+      } catch {
         setNotice(friendlyError({ message: "PAYMENT_START_FAILED" }));
-        return;
       }
-      window.location.assign(checkoutUrl);
     });
   }
 

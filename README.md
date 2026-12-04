@@ -25,7 +25,7 @@ dashboard for reception and the owner.
 ## Setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Create the database:** open *SQL Editor* and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, `0002_feedback_contact.sql`, `0003_ghana_single_room.sql`, `0004_arrival_checkin_status.sql`, `0005_owner_details.sql`, `0006_ho_mirage_address.sql`, `0007_launch_features.sql`, `0008_booking_terms.sql`, `0009_packages_location.sql`, `0010_therapists.sql`, `0011_treatment_expect.sql`, `0012_walkins_search_switch_off.sql`, `0013_phone_limit_digits.sql`, `0014_hubtel_payments.sql`, `0015_service_photos.sql`, then `0016_service_photo_uploads.sql`).
+2. **Create the database:** open *SQL Editor* and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, `0002_feedback_contact.sql`, `0003_ghana_single_room.sql`, `0004_arrival_checkin_status.sql`, `0005_owner_details.sql`, `0006_ho_mirage_address.sql`, `0007_launch_features.sql`, `0008_booking_terms.sql`, `0009_packages_location.sql`, `0010_therapists.sql`, `0011_treatment_expect.sql`, `0012_walkins_search_switch_off.sql`, `0013_phone_limit_digits.sql`, `0014_hubtel_payments.sql`, `0015_service_photos.sql`, `0016_service_photo_uploads.sql`, then `0017_booking_alerts.sql`).
 3. **Turn off public sign-ups:** *Authentication → Sign In / Providers → Email* → disable "Allow new users to sign up". Staff accounts are created by the owner from the dashboard.
 4. **Environment:** copy `.env.example` to `.env.local` and fill in the keys from *Project Settings → API*.
 5. **Install & create the owner account:**
@@ -45,6 +45,12 @@ Set `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in [Resend]
 New online bookings are held for 15 minutes and paid in full through Hubtel's hosted checkout. Apply `0014_hubtel_payments.sql` in Supabase **before** deploying the payment code. Then add `HUBTEL_API_ID`, `HUBTEL_API_KEY`, `HUBTEL_MERCHANT_ACCOUNT_NUMBER` and `CRON_SECRET` in Vercel and redeploy. These are server-only credentials: never commit them or put them in a `NEXT_PUBLIC_` variable. Without them the site still runs; the booking button asks the guest to call us instead of starting checkout.
 
 Hubtel calls `/api/payments/hubtel/callback`, which verifies the transaction with Hubtel before marking a booking paid. A daily fallback at `/api/payments/recheck` uses `Authorization: Bearer <CRON_SECRET>`; stale pending payments are also checked on demand when the guest opens their booking page. Abandoned checkouts release the slot after 15 minutes.
+
+### Receptionist booking alerts
+
+When Hubtel confirms payment on an online booking, every open staff dashboard chimes once and shows a toast plus an unread badge on **Bookings**. The alert only fires after payment; merely holding a slot stays quiet. Read and mute choices are kept in the browser per staff member, not in the database.
+
+This needs `0017_booking_alerts.sql`, which adds `public.bookings` to Supabase's `supabase_realtime` publication and indexes paid bookings. The migration is safe to re-run. Apply it before deploying the alert code. If the browser has not allowed audio yet, the toast offers **Enable sound**; the speaker toggle in the sidebar mutes or unmutes alerts.
 
 ### Deploying to Vercel
 

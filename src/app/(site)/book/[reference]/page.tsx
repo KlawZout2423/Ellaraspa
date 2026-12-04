@@ -7,7 +7,7 @@ import { CalendarPlus, Check, MapPin, MessageCircle, Phone } from "lucide-react"
 import { expireStalePayments } from "@/lib/booking-actions";
 import { telHref, whatsappHref } from "@/lib/contact";
 import { getSettings } from "@/lib/data";
-import { formatPrice, PAYMENT_LABEL, PAYMENT_STYLE } from "@/lib/format";
+import { formatPrice, paymentLabel, PAYMENT_STYLE } from "@/lib/format";
 import { spaNoticeMessage } from "@/lib/messages";
 import { paymentStateMessage, type PaymentStatus } from "@/lib/payment";
 import { serviceImage } from "@/lib/service-images";
@@ -34,6 +34,10 @@ type PublicBooking = {
   reference: string;
   service_name: string;
   price: number;
+  original_price?: number | null;
+  discount_amount?: number | null;
+  corporate_code?: string | null;
+  corporate_company?: string | null;
   customer_name: string;
   start_at: string;
   status: BookingStatus;
@@ -51,6 +55,7 @@ const HEADLINE: Record<BookingStatus, (first: string) => [string, string]> = {
 };
 
 const PAYMENT_HEADING: Partial<Record<PaymentStatus, string>> = {
+  none: "Payment not started",
   pending: "Payment is being confirmed",
   failed: "Payment didn't go through",
   expired: "Payment didn't go through",
@@ -75,7 +80,10 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
   const paymentRequired = Boolean(booking.payment_required);
   const paymentStatus: PaymentStatus = booking.payment_status ?? "none";
   const paymentMessage = paymentStateMessage(paymentStatus, paymentRequired);
-  const actionablePayment = paymentRequired && ["pending", "failed", "expired"].includes(paymentStatus);
+  const actionablePayment =
+    paymentRequired &&
+    booking.status === "confirmed" &&
+    ["none", "pending", "failed"].includes(paymentStatus);
   // Change/cancel requests are for visits that are paid or pay-at-spa, never for a held checkout.
   const canRequest =
     booking.status === "confirmed" &&
@@ -132,14 +140,20 @@ async function BookingStatus({ params }: Pick<PageProps<"/book/[reference]">, "p
           <Item label="Treatment" value={booking.service_name} />
           <Item label="Date" value={formatDate(booking.start_at, tz)} />
           <Item label="Time" value={`${formatTime(booking.start_at, tz)} · 60 minutes`} />
+          {booking.corporate_code && Number(booking.discount_amount ?? 0) > 0 && (
+            <Item
+              label="Corporate discount"
+              value={`${booking.corporate_company ? `${booking.corporate_company} (${booking.corporate_code})` : booking.corporate_code} · −${formatPrice(Number(booking.discount_amount), settings.currency)}`}
+            />
+          )}
           <Item
             label="Price"
             value={`${formatPrice(Number(booking.price), settings.currency)} · ${
-              !paymentRequired
+              !paymentRequired && paymentStatus === "none"
                 ? "pay at the spa"
                 : paymentStatus === "paid"
                   ? "paid at booking"
-                  : PAYMENT_LABEL[paymentStatus].toLowerCase()
+                  : paymentLabel(paymentStatus, paymentRequired).toLowerCase()
             }`}
           />
         </dl>

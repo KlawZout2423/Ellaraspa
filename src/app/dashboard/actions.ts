@@ -7,6 +7,7 @@ import { getSettings, SITE_TAGS } from "@/lib/data";
 import { sendRefundNotice } from "@/lib/email";
 import { friendlyError, STAFF_KEY_ERROR, staffAccountError } from "@/lib/format";
 import { expectField, packageSchema } from "@/lib/package-rules";
+import { corporateOfferSchema } from "@/lib/corporate-rules";
 import { requestHubtelRefund } from "@/lib/payment-gateway";
 import { isChosenPhotoFile, MAX_PHOTO_BYTES, photoExtension } from "@/lib/photo-rules";
 import { servicePhoto, isUploadedPhoto } from "@/lib/service-images";
@@ -628,4 +629,70 @@ export async function updateStaff(id: string, changes: StaffChange): Promise<Act
   if (error) return { ok: false, error: friendlyError(error) };
   refresh();
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Corporate offers (owner)
+// ---------------------------------------------------------------------------
+
+export async function saveCorporateOffer(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const parsed = corporateOfferSchema.safeParse({
+    id: String(formData.get("id") ?? ""),
+    companyName: String(formData.get("company_name") ?? ""),
+    code: String(formData.get("code") ?? ""),
+    discountType: String(formData.get("discount_type") ?? "percent"),
+    discountValue: String(formData.get("discount_value") ?? ""),
+    maxRedemptions: String(formData.get("max_redemptions") ?? ""),
+    expiresAt: String(formData.get("expires_at") ?? ""),
+    active: formData.has("id") && String(formData.get("id")) ? formData.get("active") === "on" : true,
+  });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const row = {
+    company_name: v.companyName,
+    code: v.code,
+    discount_type: v.discountType,
+    discount_value: v.discountValue,
+    max_redemptions: v.maxRedemptions,
+    expires_at: v.expiresAt,
+    active: v.active,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (v.id) {
+    const { error } = await supabase.from("corporate_offers").update(row).eq("id", v.id);
+    if (error) return { ok: false, error: friendlyError(error) };
+  } else {
+    const { error } = await supabase
+      .from("corporate_offers")
+      .insert({ ...row, created_by: auth.staff.id });
+    if (error) return { ok: false, error: friendlyError(error) };
+  }
+
+  refresh();
+  return { ok: true, message: v.id ? "Corporate offer updated." : "Corporate offer created." };
+}
+
+export async function setCorporateOfferActive(id: string, active: boolean): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Offer not found." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("corporate_offers")
+    .update({ active, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return { ok: false, error: friendlyError(error) };
+
+  refresh();
+  return { ok: true, message: active ? "Offer reactivated." : "Offer deactivated." };
 }

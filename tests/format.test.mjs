@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatMoney, formatPrice, friendlyError, STATUS_LABEL, STATUS_STYLE } from "../src/lib/format.ts";
+import { formatMoney, formatPrice, friendlyError, paymentLabel, paymentStyle, STATUS_LABEL, STATUS_STYLE } from "../src/lib/format.ts";
 
 test("Customer prices - a service with no price yet asks the customer to enquire", () => {
   assert.strictEqual(formatPrice(0, "GHS"), "Ask for price");
@@ -75,6 +75,14 @@ test("Error Code Mapper - undoing a no-show whose therapist now has another gues
   });
   assert.match(message, /another guest/);
   assert.match(message, /choose someone else/i);
+});
+
+test("Payment labels keep pay-at-spa separate from an online payment that never started", () => {
+  assert.equal(paymentLabel("none", false), "Pay at spa");
+  assert.equal(paymentLabel("none", true), "Payment not started");
+  assert.equal(paymentLabel("paid", true), "Paid");
+  assert.equal(paymentLabel("failed", true), "Payment failed");
+  assert.notEqual(paymentStyle("none", false), paymentStyle("none", true));
 });
 
 test("Status Label and Styles Consistency", () => {

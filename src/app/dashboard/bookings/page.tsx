@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Reveal, Swap } from "@/components/motion";
 import { PageHeader, PanelSkeleton, PaymentBadge, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
+import { expireStalePayments } from "@/lib/booking-actions";
 import { bookingSearchFilters } from "@/lib/customers";
 import { getSettings } from "@/lib/data";
 import { bedLabel, formatMoney } from "@/lib/format";
@@ -42,6 +43,8 @@ export default function BookingsPage({ searchParams }: PageProps<"/dashboard/boo
 
 async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings">, "searchParams">) {
   await requireStaff();
+  // Release abandoned online holds before reception sees the list.
+  await expireStalePayments();
   const [params, settings] = await Promise.all([searchParams, getSettings()]);
   const view: View = params.view === "past" || params.view === "cancelled" ? params.view : "upcoming";
   // Strip characters that have meaning in PostgREST filter syntax.
@@ -141,7 +144,7 @@ async function BookingList({ searchParams }: Pick<PageProps<"/dashboard/bookings
                   <td className="px-4 py-3.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={b.status} />
-                      <PaymentBadge status={b.payment_status ?? "none"} />
+                      <PaymentBadge status={b.payment_status ?? "none"} paymentRequired={Boolean(b.payment_required)} />
                     </div>
                   </td>
                   <td className="px-4 py-3.5 text-right font-medium text-forest-900">

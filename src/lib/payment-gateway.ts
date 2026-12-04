@@ -7,12 +7,17 @@ import {
   checkoutIdFromResponse,
   checkoutUrlFromResponse,
   classifyStatus,
+  HUBTEL_TIMEOUT_MS,
   paymentConfig,
   paymentEndpoints,
 } from "./payment.ts";
 
-type StatusResult = {
+export type HubtelStatusResult = {
   result: "paid" | "failed" | "unknown";
+  /** True when Hubtel explicitly returned 404 (never saw this clientReference). */
+  notFound: boolean;
+  /** True when Hubtel answered cleanly (2xx or 404) rather than timing out or 5xx. */
+  reachable: boolean;
   fields: ReturnType<typeof callbackFields>;
 };
 
@@ -35,6 +40,7 @@ export async function startHubtelCheckout(input: {
   const response = await fetch(endpoints.checkout, {
     method: "POST",
     headers: headers(config),
+    signal: AbortSignal.timeout(HUBTEL_TIMEOUT_MS),
     body: JSON.stringify({
       totalAmount: input.amount,
       description: checkoutDescription(input.serviceName),
@@ -56,17 +62,29 @@ export async function startHubtelCheckout(input: {
 }
 
 /** Hubtel is the only source of payment truth. Never trust the browser redirect or a POST alone. */
-export async function fetchHubtelStatus(clientReference: string): Promise<StatusResult> {
+export async function fetchHubtelStatus(clientReference: string): Promise<HubtelStatusResult> {
   const config = paymentConfig();
   const endpoints = paymentEndpoints(config);
   const url = `${endpoints.status}?clientReference=${encodeURIComponent(clientReference)}`;
-  const response = await fetch(url, { headers: headers(config), cache: "no-store" });
+  const response = await fetch(url, {
+    headers: headers(config),
+    cache: "no-store",
+    signal: AbortSignal.timeout(HUBTEL_TIMEOUT_MS),
+  });
+  if (response.status === 404) {
+    return { result: "unknown", notFound: true, reachable: true, fields: callbackFields({}) };
+  }
   const payload: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
     console.warn("Hubtel status check failed:", response.status);
-    return { result: "unknown", fields: callbackFields({}) };
+    return { result: "unknown", notFound: false, reachable: false, fields: callbackFields({}) };
   }
-  return { result: classifyStatus(payload as Record<string, unknown>), fields: callbackFields(payload as Record<string, unknown>) };
+  return {
+    result: classifyStatus(payload as Record<string, unknown>),
+    notFound: false,
+    reachable: true,
+    fields: callbackFields(payload as Record<string, unknown>),
+  };
 }
 
 /** Owner-approved refund. A failure throws and leaves the booking untouched. */
@@ -76,6 +94,7 @@ export async function requestHubtelRefund(orderId: string, amount: number): Prom
   const response = await fetch(endpoints.refund(orderId), {
     method: "POST",
     headers: headers(config),
+    signal: AbortSignal.timeout(HUBTEL_TIMEOUT_MS),
     body: JSON.stringify({ amount, reason: "Booking cancelled by Elara Spa" }),
   });
   if (!response.ok) {

@@ -21,6 +21,26 @@ export const PAYMENT_STYLE: Record<PaymentStatus, string> = {
   anomaly: "bg-red-100 text-red-800 ring-red-600/40 font-semibold",
 };
 
+/**
+ * `payment_status = 'none'` means "pay at spa" only when payment is not required.
+ * An online booking that has not started checkout yet must not borrow that promise.
+ */
+export function paymentLabel(status: PaymentStatus, paymentRequired: boolean): string {
+  if (status === "none") {
+    return paymentRequired ? "Payment not started" : PAYMENT_LABEL.none;
+  }
+  return PAYMENT_LABEL[status];
+}
+
+export function paymentStyle(status: PaymentStatus, paymentRequired: boolean): string {
+  if (status === "none") {
+    return paymentRequired
+      ? "bg-amber-50 text-amber-900 ring-amber-600/30"
+      : PAYMENT_STYLE.none;
+  }
+  return PAYMENT_STYLE[status];
+}
+
 export function formatMoney(amount: number, currency: string): string {
   const locale = currency === "GHS" ? "en-GH" : currency === "NGN" ? "en-NG" : "en-US";
   return new Intl.NumberFormat(locale, {
@@ -105,6 +125,13 @@ const ERRORS: Record<string, string> = {
   // Undoing a no-show whose therapist has since taken another guest at that hour.
   bookings_therapist_hour_uniq:
     "That therapist now has another guest at this time. Choose someone else, then try again.",
+  DISCOUNT_CODE_REQUIRED: "Please enter a corporate code.",
+  DISCOUNT_INVALID: "That corporate code isn't valid or is no longer active.",
+  DISCOUNT_EXPIRED: "That corporate code has expired.",
+  DISCOUNT_LIMIT_REACHED: "This corporate offer has reached its redemption limit.",
+  DISCOUNT_ALREADY_USED: "This corporate code has already been used with this phone number.",
+  DISCOUNT_ZERO_OR_NEGATIVE: "This discount can't be applied to this treatment.",
+  corporate_offers_code_uniq: "There's already a corporate offer with that code.",
 };
 
 const ERROR_CODES = Object.keys(ERRORS).sort((a, b) => b.length - a.length);
