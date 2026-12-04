@@ -6,6 +6,7 @@ import { bookingSchema, publicBookingSchema, type BookingInput, type PublicBooki
 import { stillBookable } from "./booking-days";
 import { BRAND, isPlaceholderService } from "./brand";
 import { friendlyError } from "./format";
+import { normalizeGhanaPhone } from "./phone";
 import { fetchHubtelStatus, startHubtelCheckout } from "./payment-gateway";
 import {
   canRetryPayment,
@@ -139,10 +140,11 @@ export async function previewCorporateDiscount(input: {
   if (isPlaceholderService(input.serviceId)) {
     return { ok: false, error: friendlyError({ message: "SERVICE_UNAVAILABLE" }) };
   }
+  const normalizedPhone = input.phone ? normalizeGhanaPhone(input.phone) : null;
   const { data, error } = await createPublicClient().rpc("preview_corporate_discount", {
     p_service_id: input.serviceId,
     p_code: code,
-    p_customer_phone: input.phone?.trim() || null,
+    p_customer_phone: normalizedPhone ?? (input.phone?.trim() || null),
   });
   if (error) return { ok: false, error: friendlyError(error) };
   return { ok: true, preview: data as CorporateDiscountPreview };

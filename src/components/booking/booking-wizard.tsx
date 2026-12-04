@@ -9,6 +9,7 @@ import { canConfirm, confirmHint, startingStep, usableStep, type Step } from "@/
 import { isPlaceholderService } from "@/lib/brand";
 import { formatPrice, friendlyError } from "@/lib/format";
 import { serviceImage } from "@/lib/service-images";
+import { sanitizePhoneInput } from "@/lib/phone";
 import { HOUSE_RULES } from "@/lib/terms";
 import { addDays, formatDate, formatTime } from "@/lib/time";
 import { menuItems } from "@/lib/menu";
@@ -509,11 +510,12 @@ export function BookingWizard(props: Props) {
                   id="phone"
                   className="field"
                   type="tel"
+                  inputMode="tel"
                   required
                   autoComplete="tel"
                   placeholder="024 123 4567"
                   value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
                 />
               </div>
             </div>

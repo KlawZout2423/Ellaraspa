@@ -1,4 +1,5 @@
 import { isPlaceholderService } from "./brand.ts";
+import { isValidGhanaPhone } from "./phone.ts";
 
 export type Step = 1 | 2 | 3;
 
@@ -10,13 +11,14 @@ export function startingStep(serviceId: string, services: readonly { id: string 
 }
 
 export function canConfirm({ name, phone, agreed }: Details): boolean {
-  return name.trim().length >= 2 && phone.replace(/\D/g, "").length >= 7 && agreed;
+  return name.trim().length >= 2 && isValidGhanaPhone(phone) && agreed;
 }
 
 /** What is still missing before Confirm works, in the order a guest fills it in. */
 export function confirmHint({ name, phone, agreed }: Details): string {
   if (name.trim().length < 2) return "Add your name";
-  if (phone.replace(/\D/g, "").length < 7) return "Add your phone number";
+  if (!phone.trim()) return "Add your phone number";
+  if (!isValidGhanaPhone(phone)) return "Enter a valid Ghanaian phone number (e.g. 024 123 4567)";
   return agreed ? "" : "Tick the box to continue";
 }
 

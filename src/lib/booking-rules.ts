@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GHANA_PHONE_ERROR, normalizeGhanaPhone } from "./phone.ts";
 
 /** What a booking needs, shared by the server action and the tests. */
 export const bookingSchema = z.object({
@@ -8,7 +9,14 @@ export const bookingSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^\+?[0-9 ()-]{7,20}$/, "Please enter a valid phone number."),
+    .transform((val, ctx) => {
+      const normalized = normalizeGhanaPhone(val);
+      if (!normalized) {
+        ctx.addIssue({ code: "custom", message: GHANA_PHONE_ERROR });
+        return z.NEVER;
+      }
+      return normalized;
+    }),
   email: z.union([z.literal(""), z.email("Please enter a valid email address.")]),
   notes: z.string().trim().max(500, "Notes must be under 500 characters."),
   corporateCode: z.string().trim().max(32, "Corporate code is too long.").optional().default(""),
