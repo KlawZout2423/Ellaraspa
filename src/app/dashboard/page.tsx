@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Reveal, Swap } from "@/components/motion";
-import { PageHeader, PanelSkeleton, StatusBadge } from "@/components/ui";
+import { PageHeader, PanelSkeleton, PaymentBadge, StatusBadge } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
+import { expireStalePayments } from "@/lib/booking-actions";
 import { getSettings } from "@/lib/data";
 import { stillBookable } from "@/lib/booking-days";
 import { daySummary, openSlotsNote } from "@/lib/day-summary";
@@ -35,6 +36,8 @@ export default function SchedulePage({ searchParams }: PageProps<"/dashboard">) 
 
 async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   await requireStaff();
+  // Release abandoned online holds before reception reads the daily schedule.
+  await expireStalePayments();
   const [{ date: dateParam }, settings] = await Promise.all([searchParams, getSettings()]);
   const tz = settings.timezone;
   const today = todayIn(tz);
@@ -225,7 +228,15 @@ async function Schedule({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
                             {b.service_name}
                           </p>
                         </div>
-                        <StatusBadge status={b.status} />
+                        <div className="flex flex-col items-end gap-1">
+                          <StatusBadge status={b.status} />
+                          {b.payment_required && (
+                            <PaymentBadge
+                              status={b.payment_status ?? "none"}
+                              paymentRequired={Boolean(b.payment_required)}
+                            />
+                          )}
+                        </div>
                       </div>
                       <div className="mt-2.5 flex items-center justify-between border-t border-cream-100 pt-2 text-[11px] text-stone-500">
                         <span className="inline-flex items-center gap-1 font-medium text-forest-800">
