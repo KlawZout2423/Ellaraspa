@@ -10,6 +10,7 @@ import { expectField, packageSchema } from "@/lib/package-rules";
 import { corporateOfferSchema } from "@/lib/corporate-rules";
 import { requestHubtelRefund } from "@/lib/payment-gateway";
 import { isChosenPhotoFile, MAX_PHOTO_BYTES, photoExtension } from "@/lib/photo-rules";
+import { GHANA_PHONE_ERROR, normalizeGhanaPhone } from "@/lib/phone";
 import { servicePhoto, isUploadedPhoto } from "@/lib/service-images";
 import { staffChangeSchema, type StaffChange } from "@/lib/staff-rules";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -357,7 +358,17 @@ export async function resolveRequest(id: string, status: "done" | "declined"): P
 const detailsSchema = z.object({
   id: z.uuid(),
   customer_name: z.string().trim().min(2, "Enter the customer's name.").max(100),
-  customer_phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a valid phone number."),
+  customer_phone: z
+    .string()
+    .trim()
+    .transform((val, ctx) => {
+      const normalized = normalizeGhanaPhone(val);
+      if (!normalized) {
+        ctx.addIssue({ code: "custom", message: GHANA_PHONE_ERROR });
+        return z.NEVER;
+      }
+      return normalized;
+    }),
   customer_email: z.union([z.literal(""), z.email("Enter a valid email.")]),
   notes: z.string().trim().max(500),
 });

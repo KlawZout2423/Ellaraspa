@@ -3,7 +3,7 @@ import { Reveal } from "@/components/motion";
 import { BookingFlow } from "@/components/booking-flow";
 import { PageHeader, PanelSkeleton } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
-import { getActiveServices, getSettings } from "@/lib/data";
+import { getActivePackages, getActiveServices, getSettings } from "@/lib/data";
 import { isDateString, todayIn } from "@/lib/time";
 
 export const metadata: Metadata = { title: "New booking" };
@@ -23,15 +23,17 @@ export default function NewBookingPage({ searchParams }: PageProps<"/dashboard/b
 
 async function Flow({ searchParams }: Pick<PageProps<"/dashboard/bookings/new">, "searchParams">) {
   await requireStaff();
-  const [{ date, start }, services, settings] = await Promise.all([
+  const [{ date, start }, services, packages, settings] = await Promise.all([
     searchParams,
     getActiveServices(),
+    getActivePackages(),
     getSettings(),
   ]);
   const today = todayIn(settings.timezone);
   return (
     <BookingFlow
       services={services}
+      packages={packages}
       timezone={settings.timezone}
       currency={settings.currency}
       today={today}

@@ -122,6 +122,37 @@ export async function createPublicBooking(input: PublicBookingInput): Promise<Bo
 
 export async function createStaffBooking(input: BookingInput): Promise<BookingResult> {
   if (!(await getStaff())) return { ok: false, error: "Please sign in again." };
+  if (input.kind === "package") {
+    const parsed = bookingSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+    const v = parsed.data;
+    if (!stillBookable(v.startAt, Date.now(), true)) {
+      return {
+        ok: false,
+        error: "That time has already passed. Please choose an upcoming time.",
+        slotTaken: true,
+      };
+    }
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("create_staff_package_booking", {
+      p_package_id: v.serviceId,
+      p_start_at: v.startAt,
+      p_customer_name: v.name,
+      p_customer_phone: v.phone,
+      p_customer_email: v.email || null,
+      p_notes: v.notes || null,
+    });
+    if (error) {
+      return {
+        ok: false,
+        error: friendlyError(error),
+        slotTaken: /SLOT_(FULL|IN_PAST)/.test(error.message),
+      };
+    }
+    const { reference, id } = data as { reference: string; id: string };
+    revalidatePath("/dashboard", "layout");
+    return { ok: true, reference, id };
+  }
   return create(input, true);
 }
 

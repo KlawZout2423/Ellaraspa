@@ -4,6 +4,7 @@ import { GHANA_PHONE_ERROR, normalizeGhanaPhone } from "./phone.ts";
 /** What a booking needs, shared by the server action and the tests. */
 export const bookingSchema = z.object({
   serviceId: z.uuid({ message: "Please choose a treatment." }),
+  kind: z.enum(["service", "package"]).optional().default("service"),
   startAt: z.iso.datetime({ message: "Please choose a time." }),
   name: z.string().trim().min(2, "Please enter your name.").max(100),
   phone: z

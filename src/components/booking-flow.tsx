@@ -5,12 +5,14 @@ import { Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createStaffBooking } from "@/lib/booking-actions";
 import { formatPrice } from "@/lib/format";
+import { isValidGhanaPhone, sanitizePhoneInput } from "@/lib/phone";
 import { addDays, formatDate, formatTime } from "@/lib/time";
-import type { Service } from "@/lib/types";
+import type { Package, Service } from "@/lib/types";
 import { useAvailability } from "./booking/use-availability";
 
 type Props = {
   services: Service[];
+  packages?: Package[];
   timezone: string;
   currency: string;
   today: string;
@@ -21,10 +23,11 @@ type Props = {
 
 /** The staff form for walk-ins and phone bookings: every step on one page. */
 export function BookingFlow(props: Props) {
-  const { services, timezone, currency, today, maxDaysAhead } = props;
+  const { services, packages = [], timezone, currency, today, maxDaysAhead } = props;
   const router = useRouter();
 
   const [serviceId, setServiceId] = useState("");
+  const [kind, setKind] = useState<"service" | "package">("service");
   const [date, setDate] = useState(props.initialDate ?? today);
   const { openSlots, loading: loadingSlots, error: slotError, slots, startAt, setStartAt, reload } = useAvailability(
     date,
@@ -35,7 +38,10 @@ export function BookingFlow(props: Props) {
   const [error, setError] = useState("");
   const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "" });
 
-  const service = services.find((s) => s.id === serviceId);
+  const selectedItem =
+    kind === "package"
+      ? packages.find((p) => p.id === serviceId)
+      : services.find((s) => s.id === serviceId);
   const lastDate = addDays(today, maxDaysAhead);
   const quickDates = Array.from({ length: 14 }, (_, i) => addDays(today, i));
 
@@ -43,7 +49,7 @@ export function BookingFlow(props: Props) {
     e.preventDefault();
     setError("");
     startSubmitting(async () => {
-      const res = await createStaffBooking({ serviceId, startAt, ...form });
+      const res = await createStaffBooking({ serviceId, kind, startAt, ...form });
       if (res.ok) {
         router.push(`/dashboard/bookings/${res.id}`);
         return;
@@ -63,21 +69,21 @@ export function BookingFlow(props: Props) {
     });
   }
 
-  const ready = service && startAt && form.name.trim() && form.phone.trim();
+  const ready = selectedItem && startAt && form.name.trim().length >= 2 && isValidGhanaPhone(form.phone);
 
   return (
     <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div className="min-w-0 space-y-10">
-        <Step n={1} done={!!service} title="Treatment">
-          {services.length === 0 ? (
-            <p className="text-sm text-stone-600">No treatments are available right now.</p>
+        <Step n={1} done={!!selectedItem} title="Treatment or package">
+          {services.length === 0 && packages.length === 0 ? (
+            <p className="text-sm text-stone-600">No treatments or packages are available right now.</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {services.map((s) => (
                 <label
                   key={s.id}
                   className={`group relative flex cursor-pointer gap-4 rounded-2xl border p-3 transition duration-300 ease-soft active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400 ${
-                    s.id === serviceId
+                    kind === "service" && s.id === serviceId
                       ? "border-forest-700 bg-forest-50 ring-1 ring-forest-700"
                       : "border-cream-200 bg-white hover:border-gold-400 hover:shadow-md hover:shadow-forest-900/5"
                   }`}
@@ -86,8 +92,9 @@ export function BookingFlow(props: Props) {
                     type="radio"
                     name="service"
                     value={s.id}
-                    checked={s.id === serviceId}
+                    checked={kind === "service" && s.id === serviceId}
                     onChange={() => {
+                      setKind("service");
                       setServiceId(s.id);
                       goTo("step-2");
                     }}
@@ -102,7 +109,50 @@ export function BookingFlow(props: Props) {
                     </span>
                     <span className="mt-auto pt-1 text-xs text-stone-500">60 minutes</span>
                   </span>
-                  {s.id === serviceId && (
+                  {kind === "service" && s.id === serviceId && (
+                    <span
+                      aria-hidden="true"
+                      className="pop absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-forest-800 text-cream-50 shadow-md"
+                    >
+                      <Check className="h-4 w-4" strokeWidth={3} />
+                    </span>
+                  )}
+                </label>
+              ))}
+              {packages.map((p) => (
+                <label
+                  key={p.id}
+                  className={`group relative flex cursor-pointer gap-4 rounded-2xl border p-3 transition duration-300 ease-soft active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400 ${
+                    kind === "package" && p.id === serviceId
+                      ? "border-forest-700 bg-forest-50 ring-1 ring-forest-700"
+                      : "border-gold-300 bg-gold-50/40 hover:border-gold-500 hover:shadow-md hover:shadow-forest-900/5"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="service"
+                    value={p.id}
+                    checked={kind === "package" && p.id === serviceId}
+                    onChange={() => {
+                      setKind("package");
+                      setServiceId(p.id);
+                      goTo("step-2");
+                    }}
+                    className="sr-only"
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col py-1">
+                    <span className="mb-1 inline-block w-fit rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-gold-800 uppercase">
+                      Package
+                    </span>
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="font-display text-xl leading-tight text-forest-900">{p.name}</span>
+                      <span className="shrink-0 text-sm font-medium text-forest-800">
+                        {formatPrice(p.price, currency)}
+                      </span>
+                    </span>
+                    <span className="mt-auto pt-1 text-xs text-stone-500">{p.label || "Package session"}</span>
+                  </span>
+                  {kind === "package" && p.id === serviceId && (
                     <span
                       aria-hidden="true"
                       className="pop absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-forest-800 text-cream-50 shadow-md"
@@ -195,7 +245,7 @@ export function BookingFlow(props: Props) {
 
         <Step
           n={4}
-          done={form.name.trim().length >= 2 && form.phone.replace(/\D/g, "").length >= 7}
+          done={form.name.trim().length >= 2 && isValidGhanaPhone(form.phone)}
           title="Customer details"
         >
           <div className="grid gap-4 sm:grid-cols-2">
@@ -220,11 +270,12 @@ export function BookingFlow(props: Props) {
                 id="phone"
                 className="field"
                 type="tel"
+                inputMode="tel"
                 required
                 autoComplete="tel"
                 placeholder="024 123 4567"
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
               />
             </div>
             <div className="sm:col-span-2">
@@ -261,10 +312,10 @@ export function BookingFlow(props: Props) {
         <div className="p-6">
           <p className="eyebrow">Your booking</p>
           <dl className="mt-4 space-y-3 text-sm">
-            <Row label="Treatment" value={service?.name} />
+            <Row label={kind === "package" ? "Package" : "Treatment"} value={selectedItem?.name} />
             <Row label="Date" value={startAt ? formatDate(startAt, timezone) : undefined} />
             <Row label="Time" value={startAt ? `${formatTime(startAt, timezone)} · 60 min` : undefined} />
-            <Row label="Price" value={service ? formatPrice(service.price, currency) : undefined} />
+            <Row label="Price" value={selectedItem ? formatPrice(selectedItem.price, currency) : undefined} />
           </dl>
           {error && (
             <p key={error} role="alert" className="value-in mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
