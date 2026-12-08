@@ -464,6 +464,32 @@ export async function saveService(
   return { ok: true, message: id ? "Service updated." : "Service added." };
 }
 
+/**
+ * One click for a day off: hide every treatment from the website, or bring them all back.
+ * Only controls what guests can book next; existing appointments are left untouched.
+ */
+export async function setAllServicesActive(active: boolean): Promise<ActionResult> {
+  const auth = await staffOrError(true);
+  if ("error" in auth) return { ok: false, error: auth.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("services")
+    .update({ active })
+    .not("id", "is", null);
+  if (error) return { ok: false, error: friendlyError(error) };
+
+  updateTag(SITE_TAGS.services);
+  refresh();
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    message: active
+      ? "All treatments are switched on. Guests can book online again."
+      : "All treatments are switched off. Guests cannot book online until you switch them back on.",
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Packages (owner)
 // ---------------------------------------------------------------------------

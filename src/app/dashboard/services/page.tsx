@@ -4,6 +4,7 @@ import { PageHeader, PanelSkeleton } from "@/components/ui";
 import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Service } from "@/lib/types";
+import { AllServicesSwitch } from "./all-services-switch";
 import { ServiceForm } from "./service-form";
 
 export const metadata: Metadata = { title: "Services" };
@@ -33,6 +34,7 @@ async function ServiceList() {
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
+      <AllServicesSwitch services={services} />
       <section className="card border-gold-300 p-6 xl:col-span-2">
         <h2 className="mb-4 font-display text-xl text-forest-900">Add a service</h2>
         <ServiceForm />
