@@ -12,6 +12,7 @@ import {
   paymentEndpoints,
   redactPayment,
 } from "./payment.ts";
+import { hubtelFetch } from "./hubtel-fetch.ts";
 
 export type HubtelStatusResult = {
   result: "paid" | "failed" | "unknown";
@@ -67,7 +68,7 @@ export async function fetchHubtelStatus(clientReference: string): Promise<Hubtel
   const config = paymentConfig();
   const endpoints = paymentEndpoints(config);
   const url = `${endpoints.status}?clientReference=${encodeURIComponent(clientReference)}`;
-  const response = await fetch(url, {
+  const response = await hubtelFetch(url, {
     headers: headers(config),
     cache: "no-store",
     signal: AbortSignal.timeout(HUBTEL_TIMEOUT_MS),
@@ -93,7 +94,7 @@ export async function fetchHubtelStatus(clientReference: string): Promise<Hubtel
 export async function requestHubtelRefund(orderId: string, amount: number): Promise<void> {
   const config = paymentConfig();
   const endpoints = paymentEndpoints(config);
-  const response = await fetch(endpoints.refund(orderId), {
+  const response = await hubtelFetch(endpoints.refund(orderId), {
     method: "POST",
     headers: headers(config),
     signal: AbortSignal.timeout(HUBTEL_TIMEOUT_MS),

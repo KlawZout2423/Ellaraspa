@@ -11,6 +11,7 @@ import {
   checkoutUrlFromResponse,
   decideCallbackSettlement,
   decidePendingRecovery,
+  hubtelProxyUrl,
   isPayableAmount,
   paidSettlement,
   paymentClientReference,
@@ -96,6 +97,17 @@ test("when Status Check cannot be reached, only a covering success from Hubtel's
   );
   assert.equal(decideCallbackSettlement({ ...base, fromHubtelIp: false, status: down }), null);
   assert.equal(decideCallbackSettlement({ ...base, callback: "failed", status: down }), null);
+});
+
+test("Hubtel's whitelisted calls use the Fixie proxy only when a valid proxy URL is set", () => {
+  assert.equal(hubtelProxyUrl({}), null);
+  assert.equal(hubtelProxyUrl({ FIXIE_URL: "   " }), null);
+  assert.equal(hubtelProxyUrl({ FIXIE_URL: "not a url" }), null);
+  assert.equal(hubtelProxyUrl({ FIXIE_URL: "ftp://user:pass@proxy.example:21" }), null);
+  assert.equal(
+    hubtelProxyUrl({ FIXIE_URL: " http://fixie:secret@proxy.example:80 " }),
+    "http://fixie:secret@proxy.example:80",
+  );
 });
 
 test("logged Hubtel payloads keep amounts and references but hide personal details", () => {

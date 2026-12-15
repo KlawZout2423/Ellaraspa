@@ -130,6 +130,19 @@ test("Hubtel callback verifies with Hubtel before marking a booking paid", () =>
   assert.ok(callback.includes("108.129.40.25"), "Only Hubtel's documented IP may settle without Status Check");
 });
 
+test("Status Check and refunds leave through Fixie's whitelisted static IPs", () => {
+  const gateway = fs.readFileSync(path.resolve(process.cwd(), "src/lib/payment-gateway.ts"), "utf8");
+  const proxy = fs.readFileSync(path.resolve(process.cwd(), "src/lib/hubtel-fetch.ts"), "utf8");
+  const statusCall = gateway.slice(gateway.indexOf("export async function fetchHubtelStatus"));
+  const refundCall = gateway.slice(gateway.indexOf("export async function requestHubtelRefund"));
+
+  assert.match(statusCall, /^[\s\S]*?await hubtelFetch\(url,/, "Status Check must use the proxied fetch");
+  assert.match(refundCall, /^[\s\S]*?await hubtelFetch\(endpoints\.refund\(/, "Refunds must use the proxied fetch");
+  assert.ok(proxy.includes('import "server-only"'), "The proxy URL holds a secret and must stay on the server");
+  assert.ok(proxy.includes("ProxyAgent"), "Calls must be tunnelled through the proxy");
+  assert.ok(proxy.includes("hubtelProxyUrl("), "The proxy URL must be validated before use");
+});
+
 test("Stale payments are swept on demand with a daily fallback only", () => {
   const actions = fs.readFileSync(path.resolve(process.cwd(), "src/lib/booking-actions.ts"), "utf8");
   const bookingPage = fs.readFileSync(path.resolve(process.cwd(), "src/app/(site)/book/[reference]/page.tsx"), "utf8");

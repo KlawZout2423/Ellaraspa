@@ -59,6 +59,18 @@ export function basicAuth(config: PaymentConfig): string {
   return `Basic ${Buffer.from(`${config.apiId}:${config.apiKey}`).toString("base64")}`;
 }
 
+/** Fixie's proxy for Hubtel endpoints that only answer whitelisted IPs; null when unset or not http(s). */
+export function hubtelProxyUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = env.FIXIE_URL?.trim() ?? "";
+  if (!raw) return null;
+  try {
+    const { protocol } = new URL(raw);
+    return protocol === "http:" || protocol === "https:" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Hubtel allows 32 characters and needs a fresh reference after a failed attempt. */
 export function paymentClientReference(reference: string, attempt: number): string {
   const base = reference.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32);
