@@ -12,6 +12,7 @@ import {
   canRetryPayment,
   decidePendingRecovery,
   isPayableAmount,
+  paidSettlement,
   paymentClientReference,
   paymentConfig,
   paymentFailureCode,
@@ -276,16 +277,14 @@ export async function startBookingPayment(reference: string): Promise<PaymentAct
         checkoutUrl: row.payment_checkout_url,
       });
       if (decision.action === "settle_paid") {
-        const paidAmount = isPayableAmount(checked.fields.amount)
-          ? checked.fields.amount
-          : Number(row.payment_amount ?? row.price);
+        const paid = paidSettlement(checked.fields.amount, Number(row.payment_amount ?? row.price));
         await admin.rpc("settle_booking_payment", {
           p_client_reference: row.payment_client_reference,
-          p_result: "paid",
+          p_result: paid.result,
           p_transaction_id: checked.fields.transactionId || null,
           p_order_id: checked.fields.orderId || null,
           p_checkout_id: checked.fields.checkoutId || null,
-          p_amount: paidAmount,
+          p_amount: paid.amount,
         });
         row = (await readPaymentRow(reference, admin)) ?? row;
         revalidatePath(`/book/${row.reference}`);
@@ -412,16 +411,18 @@ export async function getPaymentStatus(reference: string): Promise<PaymentAction
             ? "failed"
             : null;
       if (settledResult) {
-        const amount = isPayableAmount(checked.fields.amount)
-          ? checked.fields.amount
-          : Number(row.payment_amount ?? row.price);
+        const expected = Number(row.payment_amount ?? row.price);
+        const settlement =
+          settledResult === "paid"
+            ? paidSettlement(checked.fields.amount, expected)
+            : { result: settledResult, amount: expected };
         const { error: settleError } = await admin.rpc("settle_booking_payment", {
           p_client_reference: row.payment_client_reference,
-          p_result: settledResult,
+          p_result: settlement.result,
           p_transaction_id: checked.fields.transactionId || null,
           p_order_id: checked.fields.orderId || null,
           p_checkout_id: checked.fields.checkoutId || null,
-          p_amount: amount,
+          p_amount: settlement.amount,
         });
         if (settleError) {
           console.warn("Payment status settlement failed:", settleError.message);

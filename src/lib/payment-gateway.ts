@@ -10,6 +10,7 @@ import {
   HUBTEL_TIMEOUT_MS,
   paymentConfig,
   paymentEndpoints,
+  redactPayment,
 } from "./payment.ts";
 
 export type HubtelStatusResult = {
@@ -75,6 +76,7 @@ export async function fetchHubtelStatus(clientReference: string): Promise<Hubtel
     return { result: "unknown", notFound: true, reachable: true, fields: callbackFields({}) };
   }
   const payload: unknown = await response.json().catch(() => ({}));
+  console.info("Hubtel status check:", response.status, JSON.stringify(redactPayment(payload)));
   if (!response.ok) {
     console.warn("Hubtel status check failed:", response.status);
     return { result: "unknown", notFound: false, reachable: false, fields: callbackFields({}) };

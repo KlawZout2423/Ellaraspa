@@ -35,20 +35,6 @@ export type PaymentConfig = {
   siteUrl: string;
 };
 
-export type PayableBooking = {
-  reference: string;
-  serviceName: string;
-  price: number;
-  customerName: string;
-  customerEmail: string | null;
-  paymentRequired: boolean;
-  paymentStatus: PaymentStatus;
-  paymentAmount: number | null;
-  paymentClientReference: string | null;
-  paymentInitiatedAt: string | null;
-  attempts: number;
-};
-
 export type CallbackPayload = Record<string, unknown>;
 
 const SITE_FALLBACK = "https://www.myelaraspa.com";
@@ -128,14 +114,60 @@ export function classifyCallback(payload: CallbackPayload): CallbackResult {
   return "unknown";
 }
 
-/** Money must land on the right booking for exactly the price we asked for. */
-export function callbackIsForBooking(payload: CallbackPayload, booking: PayableBooking): boolean {
-  const fields = callbackFields(payload);
-  const reference = fields.clientReference.toUpperCase();
-  const expected = (booking.paymentClientReference ?? "").toUpperCase();
-  const amount = Math.round(fields.amount * 100);
-  const expectedAmount = Math.round((booking.paymentAmount ?? 0) * 100);
-  return Boolean(reference && reference === expected && amount > 0 && amount === expectedAmount);
+export type PaidSettlement = { result: "paid" | "anomaly"; amount: number };
+
+/**
+ * Settles a success Hubtel's Status Check reported for our fixed-price checkout. Hubtel may add its
+ * charges on top of our price, so more than the price still pays the booking; less never does.
+ * The amount sent on is the booking's own, which is what the settlement RPC compares against.
+ */
+export function paidSettlement(received: number, expected: number): PaidSettlement {
+  if (!isPayableAmount(received) || Math.round(received * 100) >= Math.round(expected * 100)) {
+    return { result: "paid", amount: expected };
+  }
+  return { result: "anomaly", amount: received };
+}
+
+export type CallbackSettlement = { result: "paid" | "failed" | "anomaly"; amount: number };
+
+/**
+ * A callback only prompts us to ask Hubtel. Status Check decides whenever it answers; only when it
+ * cannot be reached is a success from Hubtel's callback IP trusted, and then only for at least the price.
+ * `null` means leave the booking as it is.
+ */
+export function decideCallbackSettlement(input: {
+  callback: CallbackResult;
+  callbackAmount: number;
+  status: { result: CallbackResult; amount: number; reachable: boolean; notFound: boolean } | null;
+  fromHubtelIp: boolean;
+  expected: number;
+}): CallbackSettlement | null {
+  const { status, expected } = input;
+  if (status?.result === "paid") return paidSettlement(status.amount, expected);
+  if (status?.result === "failed") return { result: "failed", amount: expected };
+  if (status?.reachable) return null;
+  if (input.callback !== "paid" || !input.fromHubtelIp) return null;
+  if (!isPayableAmount(input.callbackAmount)) return { result: "anomaly", amount: expected };
+  return Math.round(input.callbackAmount * 100) >= Math.round(expected * 100)
+    ? { result: "paid", amount: expected }
+    : { result: "anomaly", amount: input.callbackAmount };
+}
+
+const PERSONAL_KEY = /phone|mobile|msisdn|email|name|account/i;
+
+/** Hubtel payloads for the logs: amounts, references and statuses stay; personal details do not. */
+export function redactPayment(value: unknown, depth = 0): unknown {
+  if (depth > 6) return "[nested]";
+  if (Array.isArray(value)) return value.map((item) => redactPayment(item, depth + 1));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        PERSONAL_KEY.test(key) ? "[redacted]" : redactPayment(item, depth + 1),
+      ]),
+    );
+  }
+  return value;
 }
 
 /** Hubtel's initiate response puts the hosted URL in `data`, with varying capitalisation. */

@@ -122,11 +122,12 @@ test("Hubtel callback verifies with Hubtel before marking a booking paid", () =>
     "utf8",
   );
   assert.ok(callback.includes("fetchHubtelStatus("), "Callback must ask Hubtel for the real status");
-  assert.ok(callback.includes("callbackIsForBooking("), "Callback must check reference and amount");
+  assert.ok(callback.includes("decideCallbackSettlement("), "Callback must let Status Check decide, with Hubtel's charges allowed");
+  assert.ok(callback.includes("redactPayment("), "Callback payloads must be logged without personal details");
   assert.ok(callback.includes("settle_booking_payment"), "Callback must settle through the guarded RPC");
   assert.ok(callback.includes("sendBookingConfirmation("), "Paid bookings must email the guest");
   assert.ok(callback.includes("revalidatePath("), "Cached pages must be refreshed");
-  assert.ok(callback.includes("108.129.40.25"), "Documented callback IP is an extra layer");
+  assert.ok(callback.includes("108.129.40.25"), "Only Hubtel's documented IP may settle without Status Check");
 });
 
 test("Stale payments are swept on demand with a daily fallback only", () => {

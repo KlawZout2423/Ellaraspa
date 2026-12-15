@@ -4,17 +4,16 @@ import { getSettings } from "@/lib/data";
 import { sendBookingConfirmation } from "@/lib/email";
 import {
   callbackFields,
-  callbackIsForBooking,
   classifyCallback,
-  isPayableAmount,
+  decideCallbackSettlement,
+  redactPayment,
   type CallbackPayload,
-  type PayableBooking,
   type PaymentStatus,
 } from "@/lib/payment";
-import { fetchHubtelStatus } from "@/lib/payment-gateway";
+import { fetchHubtelStatus, type HubtelStatusResult } from "@/lib/payment-gateway";
 import { createAdminClient } from "@/lib/supabase/server";
 
-/** Hubtel's documented callback source. An extra layer only: status is always verified below. */
+/** Hubtel's documented callback source. Required before a callback alone can settle a payment. */
 const HUBTEL_CALLBACK_IP = "108.129.40.25";
 
 type AdminClient = Awaited<ReturnType<typeof createAdminClient>>;
@@ -61,31 +60,13 @@ function requestIps(request: Request): string[] {
     .filter(Boolean);
 }
 
-function payableBooking(row: CallbackBooking): PayableBooking {
-  return {
-    reference: row.reference,
-    serviceName: row.service_name,
-    price: Number(row.price),
-    customerName: row.customer_name,
-    customerEmail: row.customer_email,
-    paymentRequired: row.payment_required,
-    paymentStatus: row.payment_status,
-    paymentAmount: row.payment_amount === null ? null : Number(row.payment_amount),
-    paymentClientReference: row.payment_client_reference,
-    paymentInitiatedAt: row.payment_initiated_at,
-    attempts: row.payment_attempts,
-  };
-}
-
-function asPayableBooking(row: CallbackBooking, clientReference: string): PayableBooking {
-  return { ...payableBooking(row), paymentClientReference: clientReference };
-}
+type PaymentIds = { transactionId: string; orderId: string; checkoutId: string };
 
 async function settle(
   admin: AdminClient,
   clientReference: string,
   result: "paid" | "failed" | "anomaly",
-  fields: ReturnType<typeof callbackFields>,
+  fields: PaymentIds,
   amount: number,
 ): Promise<Settlement | null> {
   const { data, error } = await admin.rpc("settle_booking_payment", {
@@ -145,12 +126,15 @@ export async function POST(request: Request) {
   }
   const payload = readPayload(body);
   if (!payload) return accepted();
+  // Kept so we can show Hubtel exactly what arrived; personal details are removed first.
+  console.info("Hubtel callback received:", JSON.stringify(redactPayment(payload)));
 
   const ips = requestIps(request);
   if (ips.length > 0 && !ips.includes(HUBTEL_CALLBACK_IP)) {
     console.warn("Hubtel callback from unexpected IP ignored");
     return accepted();
   }
+  const fromHubtelIp = ips.includes(HUBTEL_CALLBACK_IP);
 
   const fields = callbackFields(payload);
   const clientReference = fields.clientReference.toUpperCase();
@@ -175,30 +159,35 @@ export async function POST(request: Request) {
     const callbackResult = classifyCallback(payload);
     if (callbackResult === "unknown") return accepted();
 
-    // A claimed success with a wrong reference or amount is a review item, never a paid booking.
-    if (!callbackIsForBooking(payload, asPayableBooking(row, clientReference))) {
-      if (callbackResult === "paid") {
-        const flagged = await settle(admin, clientReference, "anomaly", fields, Number(row.payment_amount ?? row.price));
-        if (flagged) refresh(flagged, row);
-      }
-      return accepted();
-    }
-
-    // Hubtel's status endpoint is the only source of truth for money received.
-    let checked;
+    // The callback's own amount can include Hubtel's charges, so it only prompts the status check.
+    let checked: HubtelStatusResult | null = null;
     try {
       checked = await fetchHubtelStatus(clientReference);
     } catch (err) {
-      console.warn("Hubtel callback status check skipped:", err instanceof Error ? err.message : "unknown");
-      return accepted();
+      console.warn("Hubtel callback status check failed:", err instanceof Error ? err.message : "unknown");
     }
-    if (checked.result === "unknown") return accepted();
 
-    const amount =
-      checked.result === "paid" && isPayableAmount(checked.fields.amount)
-        ? checked.fields.amount
-        : Number(row.payment_amount ?? row.price);
-    const settled = await settle(admin, clientReference, checked.result, checked.fields, amount);
+    const decision = decideCallbackSettlement({
+      callback: callbackResult,
+      callbackAmount: fields.amount,
+      status: checked && {
+        result: checked.result,
+        amount: checked.fields.amount,
+        reachable: checked.reachable,
+        notFound: checked.notFound,
+      },
+      fromHubtelIp,
+      expected: Number(row.payment_amount ?? row.price),
+    });
+    if (!decision) return accepted();
+
+    // Status Check carries no order id, and refunds need the one the callback sent.
+    const ids: PaymentIds = {
+      transactionId: checked?.fields.transactionId || fields.transactionId,
+      orderId: checked?.fields.orderId || fields.orderId,
+      checkoutId: checked?.fields.checkoutId || fields.checkoutId,
+    };
+    const settled = await settle(admin, clientReference, decision.result, ids, decision.amount);
     if (!settled) return accepted();
 
     refresh(settled, row);

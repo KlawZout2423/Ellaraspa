@@ -4,34 +4,22 @@ import {
   PAYMENT_STATUSES,
   canRetryPayment,
   callbackFields,
-  callbackIsForBooking,
   classifyCallback,
   classifyStatus,
   checkoutDescription,
   checkoutIdFromResponse,
   checkoutUrlFromResponse,
+  decideCallbackSettlement,
   decidePendingRecovery,
   isPayableAmount,
+  paidSettlement,
   paymentClientReference,
   paymentConfig,
   paymentEndpoints,
   paymentFailureCode,
   paymentStateMessage,
+  redactPayment,
 } from "../src/lib/payment.ts";
-
-const booking = {
-  reference: "EL-7KQ2M9XA",
-  serviceName: "Swedish Massage",
-  price: 200,
-  customerName: "Ama Mensah",
-  customerEmail: "ama@example.com",
-  paymentRequired: true,
-  paymentStatus: "pending",
-  paymentAmount: 200,
-  paymentClientReference: "EL-7KQ2M9XA",
-  paymentInitiatedAt: "2026-11-29T09:00:00Z",
-  attempts: 1,
-};
 
 test("client references stay unique per attempt and within 32 characters", () => {
   assert.equal(paymentClientReference("el-7kq2m9xa", 1), "EL7KQ2M9XA");
@@ -66,15 +54,74 @@ test("status lookup uses the Paid/Unpaid response", () => {
   assert.equal(classifyStatus({ responseCode: "0000", data: { status: "Pending" } }), "unknown");
 });
 
-test("a callback must match the booking reference and the exact amount", () => {
-  const good = {
+test("Hubtel's charges on top of the price still pay the booking; less than the price never does", () => {
+  assert.deepEqual(paidSettlement(120, 120), { result: "paid", amount: 120 });
+  assert.deepEqual(paidSettlement(121.8, 120), { result: "paid", amount: 120 });
+  assert.deepEqual(paidSettlement(119.99, 120), { result: "anomaly", amount: 119.99 });
+  // Status Check is Hubtel's own answer for our fixed-price checkout: a missing amount is not a mismatch.
+  assert.deepEqual(paidSettlement(0, 120), { result: "paid", amount: 120 });
+});
+
+test("a callback is only a prompt: Hubtel's Status Check decides when it answers", () => {
+  const base = { callback: "paid", callbackAmount: 121.8, fromHubtelIp: true, expected: 120 };
+  const status = (result, amount = 120, extra = {}) => ({ result, amount, reachable: true, notFound: false, ...extra });
+
+  assert.deepEqual(decideCallbackSettlement({ ...base, status: status("paid") }), { result: "paid", amount: 120 });
+  assert.deepEqual(decideCallbackSettlement({ ...base, status: status("paid", 121.8) }), { result: "paid", amount: 120 });
+  // The callback's own amount no longer flags a payment Hubtel confirms.
+  assert.deepEqual(
+    decideCallbackSettlement({ ...base, callbackAmount: 0, status: status("paid") }),
+    { result: "paid", amount: 120 },
+  );
+  assert.deepEqual(decideCallbackSettlement({ ...base, status: status("paid", 100) }), { result: "anomaly", amount: 100 });
+  assert.deepEqual(decideCallbackSettlement({ ...base, status: status("failed", 0) }), { result: "failed", amount: 120 });
+  // Hubtel answered but has no result yet, or has never seen the reference: wait.
+  assert.equal(decideCallbackSettlement({ ...base, status: status("unknown") }), null);
+  assert.equal(decideCallbackSettlement({ ...base, status: status("unknown", 0, { notFound: true }) }), null);
+});
+
+test("when Status Check cannot be reached, only a covering success from Hubtel's IP is trusted", () => {
+  const down = { result: "unknown", amount: 0, reachable: false, notFound: false };
+  const base = { callback: "paid", callbackAmount: 121.8, fromHubtelIp: true, expected: 120 };
+
+  assert.deepEqual(decideCallbackSettlement({ ...base, status: down }), { result: "paid", amount: 120 });
+  assert.deepEqual(decideCallbackSettlement({ ...base, status: null }), { result: "paid", amount: 120 });
+  assert.deepEqual(
+    decideCallbackSettlement({ ...base, callbackAmount: 100, status: down }),
+    { result: "anomaly", amount: 100 },
+  );
+  assert.deepEqual(
+    decideCallbackSettlement({ ...base, callbackAmount: 0, status: down }),
+    { result: "anomaly", amount: 120 },
+  );
+  assert.equal(decideCallbackSettlement({ ...base, fromHubtelIp: false, status: down }), null);
+  assert.equal(decideCallbackSettlement({ ...base, callback: "failed", status: down }), null);
+});
+
+test("logged Hubtel payloads keep amounts and references but hide personal details", () => {
+  const payload = {
     ResponseCode: "0000",
-    Data: { ClientReference: "EL-7KQ2M9XA", Amount: 200, TransactionId: "abc", OrderId: "ord" },
+    Data: {
+      ClientReference: "ELPA9BCZGP",
+      Amount: 121.8,
+      CustomerPhoneNumber: "233241234567",
+      CustomerName: "Ama Mensah",
+      PaymentDetails: { MobileMoneyNumber: "233241234567", Channel: "mtn-gh" },
+      Items: [{ Email: "ama@example.com", Qty: 1 }],
+    },
   };
-  assert.equal(callbackIsForBooking(good, booking), true);
-  assert.equal(callbackIsForBooking({ ...good, Data: { ...good.Data, Amount: 199.99 } }, booking), false);
-  assert.equal(callbackIsForBooking({ ...good, Data: { ...good.Data, ClientReference: "EL-OTHER" } }, booking), false);
-  assert.equal(callbackIsForBooking({ ResponseCode: "0000", Data: {} }, booking), false);
+  assert.deepEqual(redactPayment(payload), {
+    ResponseCode: "0000",
+    Data: {
+      ClientReference: "ELPA9BCZGP",
+      Amount: 121.8,
+      CustomerPhoneNumber: "[redacted]",
+      CustomerName: "[redacted]",
+      PaymentDetails: { MobileMoneyNumber: "[redacted]", Channel: "mtn-gh" },
+      Items: [{ Email: "[redacted]", Qty: 1 }],
+    },
+  });
+  assert.equal(redactPayment("plain"), "plain");
 });
 
 test("callback fields come from the Data wrapper", () => {
