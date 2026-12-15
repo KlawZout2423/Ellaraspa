@@ -116,6 +116,46 @@ function refresh(settled: Settlement, row: CallbackBooking) {
   revalidatePath(`/book/${settled.reference ?? row.reference}`);
 }
 
+const STATUS_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hubtel payment callback · Elara Spa</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #eef2e8;
+         font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #1f2b16; }
+  main { max-width: 34rem; margin: 1.5rem; padding: 2.25rem; background: #fff; border-radius: 1rem;
+         border: 1px solid #d9dfd0; box-shadow: 0 10px 30px rgba(31, 43, 22, .08); }
+  .kicker { margin: 0; font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: #956920; font-weight: 700; }
+  h1 { margin: .4rem 0 1rem; font-family: Cambria, Georgia, serif; font-size: 1.9rem; line-height: 1.2; }
+  .status { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .8rem; border-radius: 999px;
+            background: #e7f1df; color: #2c3b1f; font-weight: 700; }
+  .status::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: #4b6234; }
+  p { line-height: 1.6; }
+  code { font-family: Consolas, monospace; font-size: .9rem; background: #eef2e8; padding: .1rem .35rem; border-radius: .3rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Elara Spa · Hubtel Online Checkout</p>
+  <h1>Payment callback</h1>
+  <span class="status">Active</span>
+  <p>This address receives payment results from Hubtel. Hubtel sends them as <code>POST</code> requests;
+     opening it in a browser only shows this page.</p>
+  <p>No booking or payment information is shown here.</p>
+</main>
+</body>
+</html>`;
+
+/** A browser visit gets a plain status page; Hubtel itself only POSTs here. */
+export function GET() {
+  return new Response(STATUS_PAGE, {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
 /** Hubtel posts here. Always 200: retries are harmless and the browser redirect is never trusted. */
 export async function POST(request: Request) {
   let body: unknown;

@@ -130,6 +130,18 @@ test("Hubtel callback verifies with Hubtel before marking a booking paid", () =>
   assert.ok(callback.includes("108.129.40.25"), "Only Hubtel's documented IP may settle without Status Check");
 });
 
+test("Opening the callback URL in a browser shows a status page without any payment data", () => {
+  const callback = fs.readFileSync(
+    path.resolve(process.cwd(), "src/app/api/payments/hubtel/callback/route.ts"),
+    "utf8",
+  );
+  const getHandler = callback.slice(callback.indexOf("export function GET"), callback.indexOf("export async function POST"));
+
+  assert.ok(getHandler.length > 0, "The callback must answer browser visits with GET");
+  assert.ok(getHandler.includes("text/html"), "Browser visits get a page, not a 405");
+  assert.ok(!/createAdminClient|from\(|fetchHubtelStatus|request/.test(getHandler), "The page must not read bookings or Hubtel");
+});
+
 test("Status Check and refunds leave through Fixie's whitelisted static IPs", () => {
   const gateway = fs.readFileSync(path.resolve(process.cwd(), "src/lib/payment-gateway.ts"), "utf8");
   const proxy = fs.readFileSync(path.resolve(process.cwd(), "src/lib/hubtel-fetch.ts"), "utf8");
